@@ -2364,8 +2364,11 @@ func _interact_room_one(target_name: String = "") -> void:
 		message_label.text = "الباب يحتاج مفتاح الخروج من لغز الغرفة."
 	else:
 		message_label.text = "اقترب من المكتب أو الساعة أو اللوحات أو الخزانة للتفاعل."
+	var interaction_message := message_label.text
 	await get_tree().create_timer(1.8).timeout
-	message_label.text = ""
+	# A later interaction may have replaced this message already.
+	if message_label.text == interaction_message:
+		message_label.text = ""
 
 func _try_open_door() -> void:
 	if not is_instance_valid(player):
