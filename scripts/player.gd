@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 @export var move_speed: float = 4.8
 @export var mouse_sensitivity: float = 0.0022
+@export_range(60.0, 100.0, 1.0) var camera_fov: float = 75.0
 @export var jump_velocity: float = 4.2
 
 var gravity: float = 18.0
@@ -30,6 +31,7 @@ func _ready() -> void:
 	camera.name = "Camera3D"
 	camera.position = Vector3(0, standing_camera_height, 0)
 	camera.current = true
+	camera.fov = clampf(camera_fov, 60.0, 100.0)
 	add_child(camera)
 
 	interaction_ray = RayCast3D.new()
