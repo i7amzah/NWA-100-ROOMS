@@ -3038,11 +3038,11 @@ func _complete_room_transition() -> void:
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	await get_tree().create_timer(0.25).timeout
 	_build_room()
-	_restore_current_room_state()
 	# _build_room resets the flag; keep the new room locked until it is visible.
 	room_transition_in_progress = true
 	card_status_label.text = "بطاقة الدخول: غير موجودة"
 	card_status_label.add_theme_color_override("font_color", Color("#c5d0dc"))
+	_restore_current_room_state()
 	player.position = Vector3(0, 0.05, 5.0)
 	player.velocity = Vector3.ZERO
 	message_label.text = "الغرفة %02d — ابحث عن البطاقة" % room_number
