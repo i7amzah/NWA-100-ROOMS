@@ -276,7 +276,16 @@ func _create_room_one() -> void:
 			_add_block("ChairLeg", Vector3(leg_x, 0.3, leg_z), Vector3(0.12, 0.6, 0.12), Color("#20252c"))
 
 	# Storage cabinet with visible shelves and books.
-	_add_block("CabinetBody", Vector3(3.55, 1.35, -3.4), Vector3(1.55, 2.7, 0.75), Color("#343a43"))
+
+	# Rebuild the cabinet as a hollow shell so its interior floor and back are visible.
+	_add_block("CabinetBackPanel", Vector3(3.55, 1.35, -3.755), Vector3(1.55, 2.7, 0.07), Color("#242a32"))
+	_add_block("CabinetLeftSidePanel", Vector3(2.835, 1.35, -3.4), Vector3(0.12, 2.7, 0.75), Color("#343a43"))
+	_add_block("CabinetRightSidePanel", Vector3(4.265, 1.35, -3.4), Vector3(0.12, 2.7, 0.75), Color("#343a43"))
+	_add_block("CabinetTopPanel", Vector3(3.55, 2.64, -3.4), Vector3(1.55, 0.12, 0.75), Color("#343a43"))
+	_add_block("CabinetBottomPanel", Vector3(3.55, 0.06, -3.4), Vector3(1.55, 0.12, 0.75), Color("#343a43"))
+	# Dark inset finish on the inner back wall and a solid lower interior floor.
+	_add_block("CabinetInteriorBackFinish", Vector3(3.55, 1.35, -3.712), Vector3(1.28, 2.42, 0.018), Color("#20262e"), false)
+	_add_block("CabinetInteriorFloorFinish", Vector3(3.55, 0.145, -3.38), Vector3(1.28, 0.035, 0.62), Color("#59616c"), false)
 	# Hinged cabinet door: the pivot sits on the left edge, not at the door center.
 	room_one_cabinet_hinge = Node3D.new()
 	room_one_cabinet_hinge.name = "RoomOne_CabinetHinge"
