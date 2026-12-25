@@ -7,6 +7,7 @@ var completed_rooms: Array[int] = []
 const SAVE_PATH := "user://nwa_100_rooms_progress.cfg"
 var player: CharacterBody3D
 var door_body: StaticBody3D
+var room_exit_handle_pivot: Node3D
 var room_label: Label
 var card_status_label: Label
 var hint_label: Label
@@ -198,6 +199,57 @@ func _build_room() -> void:
 	door_center_panel_material.roughness = 0.42
 	door_center_panel.material_override = door_center_panel_material
 	door_body.add_child(door_center_panel)
+
+	# Brushed-silver handle assembly mounted to the moving door.
+	var handle_metal := StandardMaterial3D.new()
+	handle_metal.albedo_color = Color("#c4ccd6")
+	handle_metal.metallic = 0.92
+	handle_metal.roughness = 0.18
+	var handle_dark := StandardMaterial3D.new()
+	handle_dark.albedo_color = Color("#343b45")
+	handle_dark.metallic = 0.72
+	handle_dark.roughness = 0.25
+
+	var handle_backplate := MeshInstance3D.new()
+	var handle_plate_mesh := BoxMesh.new()
+	handle_plate_mesh.size = Vector3(0.22, 0.62, 0.07)
+	handle_backplate.mesh = handle_plate_mesh
+	handle_backplate.position = Vector3(3.48, -0.12, 0.235)
+	handle_backplate.material_override = handle_dark
+	door_body.add_child(handle_backplate)
+
+	var handle_rosette := MeshInstance3D.new()
+	var rosette_mesh := CylinderMesh.new()
+	rosette_mesh.top_radius = 0.105
+	rosette_mesh.bottom_radius = 0.105
+	rosette_mesh.height = 0.09
+	handle_rosette.mesh = rosette_mesh
+	handle_rosette.rotation.x = PI / 2.0
+	handle_rosette.position = Vector3(3.48, -0.12, 0.29)
+	handle_rosette.material_override = handle_metal
+	door_body.add_child(handle_rosette)
+
+	room_exit_handle_pivot = Node3D.new()
+	room_exit_handle_pivot.name = "ExitHandleLeverPivot"
+	room_exit_handle_pivot.position = Vector3(3.48, -0.12, 0.34)
+	door_body.add_child(room_exit_handle_pivot)
+
+	var handle_lever := MeshInstance3D.new()
+	var lever_mesh := BoxMesh.new()
+	lever_mesh.size = Vector3(0.52, 0.075, 0.075)
+	handle_lever.mesh = lever_mesh
+	handle_lever.position = Vector3(0.25, 0.0, 0.0)
+	handle_lever.material_override = handle_metal
+	room_exit_handle_pivot.add_child(handle_lever)
+
+	var handle_tip := MeshInstance3D.new()
+	var tip_mesh := SphereMesh.new()
+	tip_mesh.radius = 0.065
+	tip_mesh.height = 0.13
+	handle_tip.mesh = tip_mesh
+	handle_tip.position = Vector3(0.51, 0.0, 0.0)
+	handle_tip.material_override = handle_metal
+	room_exit_handle_pivot.add_child(handle_tip)
 	_add_block("SideDetailLeft", Vector3(-5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
 	_add_block("SideDetailRight", Vector3(5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
 	_add_room_number_sign()
@@ -1357,14 +1409,7 @@ func _try_open_door() -> void:
 			return
 		exit_door_opening = true
 		message_label.text = "تم فتح قفل الباب..."
-		_play_exit_door_sound()
-		if is_instance_valid(exit_door_tween):
-			exit_door_tween.kill()
-		exit_door_tween = create_tween()
-		exit_door_tween.set_trans(Tween.TRANS_CUBIC)
-		exit_door_tween.set_ease(Tween.EASE_OUT)
-		exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
-		exit_door_tween.tween_callback(_complete_room_transition)
+		_animate_exit_handle()
 		return
 
 	if not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
@@ -1450,14 +1495,7 @@ func _try_open_door() -> void:
 	if exit_door_opening:
 		return
 	exit_door_opening = true
-	_play_exit_door_sound()
-	if is_instance_valid(exit_door_tween):
-		exit_door_tween.kill()
-	exit_door_tween = create_tween()
-	exit_door_tween.set_trans(Tween.TRANS_CUBIC)
-	exit_door_tween.set_ease(Tween.EASE_OUT)
-	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
-	exit_door_tween.tween_callback(_complete_room_transition)
+	_animate_exit_handle()
 
 func _play_doorway_footsteps() -> void:
 	if not is_instance_valid(player):
@@ -1494,6 +1532,29 @@ func _play_doorway_footsteps() -> void:
 	player.add_child(audio)
 	audio.finished.connect(audio.queue_free)
 	audio.play()
+
+func _animate_exit_handle() -> void:
+	if is_instance_valid(room_exit_handle_pivot):
+		var handle_tween := create_tween()
+		handle_tween.set_trans(Tween.TRANS_SINE)
+		handle_tween.set_ease(Tween.EASE_OUT)
+		handle_tween.tween_property(room_exit_handle_pivot, "rotation:z", deg_to_rad(-28.0), 0.22)
+		handle_tween.tween_interval(0.12)
+		handle_tween.tween_callback(_swing_exit_door)
+	else:
+		_swing_exit_door()
+
+
+func _swing_exit_door() -> void:
+	_play_exit_door_sound()
+	if is_instance_valid(exit_door_tween):
+		exit_door_tween.kill()
+	exit_door_tween = create_tween()
+	exit_door_tween.set_trans(Tween.TRANS_CUBIC)
+	exit_door_tween.set_ease(Tween.EASE_OUT)
+	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
+	exit_door_tween.tween_callback(_complete_room_transition)
+
 
 func _play_exit_door_sound() -> void:
 	if not is_instance_valid(room_root):
