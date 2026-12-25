@@ -42,6 +42,7 @@ var room_one_cabinet_token_found := false
 var room_one_cabinet_door: MeshInstance3D
 var room_one_cabinet_hinge: Node3D
 var room_one_cabinet_light: OmniLight3D
+var room_one_token_tween: Tween
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
 var room_one_code_solved := false
@@ -579,6 +580,7 @@ func _create_room_one() -> void:
 	var token_visual := Node3D.new()
 	token_visual.name = "RoomOne_CabinetTokenVisual"
 	token_visual.position = Vector3(3.55, 1.45, -3.02)
+	token_visual.scale = Vector3(0.15, 0.15, 0.15)
 	token_visual.visible = false
 	var token_body := MeshInstance3D.new()
 	token_body.name = "TokenCoinBody"
@@ -1103,7 +1105,18 @@ func _interact_room_one(target_name: String = "") -> void:
 				token.visible = true
 			var token_visual := room_root.get_node_or_null("RoomOne_CabinetTokenVisual") as Node3D
 			if is_instance_valid(token_visual):
+				if is_instance_valid(room_one_token_tween):
+					room_one_token_tween.kill()
+				var token_rest_position := Vector3(3.55, 1.45, -3.02)
+				token_visual.position = token_rest_position + Vector3(0, -0.12, 0)
+				token_visual.scale = Vector3(0.15, 0.15, 0.15)
 				token_visual.visible = true
+				room_one_token_tween = create_tween()
+				room_one_token_tween.set_parallel(true)
+				room_one_token_tween.set_trans(Tween.TRANS_BACK)
+				room_one_token_tween.set_ease(Tween.EASE_OUT)
+				room_one_token_tween.tween_property(token_visual, "scale", Vector3.ONE, 0.48)
+				room_one_token_tween.tween_property(token_visual, "position", token_rest_position, 0.48)
 			message_label.text = "انفتحت الخزانة! يوجد غرض معدني في الداخل، افحصه."
 		elif not room_one_cabinet_token_found:
 			room_one_cabinet_token_found = true
@@ -1112,7 +1125,11 @@ func _interact_room_one(target_name: String = "") -> void:
 				token.text = "TOKEN  /  COLLECTED"
 				var token_visual := room_root.get_node_or_null("RoomOne_CabinetTokenVisual") as Node3D
 				if is_instance_valid(token_visual):
+					if is_instance_valid(room_one_token_tween):
+						room_one_token_tween.kill()
 					token_visual.visible = false
+					token_visual.scale = Vector3(0.15, 0.15, 0.15)
+					token_visual.position = Vector3(3.55, 1.33, -3.02)
 			message_label.text = "أخذت القطعة المعدنية. عد إلى المكتب وافحص الدرج الثاني."
 		else:
 			message_label.text = "الخزانة فارغة الآن."
