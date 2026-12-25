@@ -2383,7 +2383,17 @@ func _interact_room_one(target_name: String = "") -> void:
 	elif p.distance_to(door_body.global_position) < 4.5:
 		if room_one_final_key_found:
 			message_label.text = "تم العثور على المفتاح — يجري فتح باب الغرفة التالية."
+			var door_message := message_label.text
 			await get_tree().create_timer(0.8).timeout
+			# Cancel this delayed door action if a newer interaction replaced it.
+			if message_label.text != door_message:
+				return
+			if not is_instance_valid(player) or room_number != 1 or not room_one_final_key_found:
+				message_label.text = ""
+				return
+			if player.global_position.distance_to(door_body.global_position) > 4.5:
+				message_label.text = ""
+				return
 			message_label.text = ""
 			_try_open_door()
 			return
