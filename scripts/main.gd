@@ -59,6 +59,7 @@ var completion_overlay: Control
 var pause_overlay: Control
 var game_paused: bool = false
 var mouse_sensitivity_value: float = 0.0022
+var camera_fov_value: float = 75.0
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
 var graphics_quality: int = 1
@@ -73,6 +74,7 @@ var display_mode_label: Label
 var main_directional_light: DirectionalLight3D
 var graphics_quality_label: Label
 var sensitivity_value_label: Label
+var camera_fov_value_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
 var exit_door_opening := false
@@ -106,6 +108,7 @@ func _load_progress() -> void:
 		room_number = 1
 		completed_rooms.clear()
 		mouse_sensitivity_value = 0.0022
+		camera_fov_value = 75.0
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
@@ -115,6 +118,7 @@ func _load_progress() -> void:
 		effects_quality = 1
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
+	camera_fov_value = clampf(float(save_file.get_value("settings", "camera_fov", 75.0)), 60.0, 100.0)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
@@ -139,6 +143,7 @@ func _save_progress() -> void:
 	save_file.set_value("progress", "current_room", room_number)
 	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
 	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
+	save_file.set_value("settings", "camera_fov", camera_fov_value)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
@@ -1044,6 +1049,7 @@ func _create_player() -> void:
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
 	player.set("mouse_sensitivity", mouse_sensitivity_value)
+	player.set("camera_fov", camera_fov_value)
 	player.position = Vector3(0, 0.05, 5.0)
 	add_child(player)
 
@@ -1242,6 +1248,31 @@ func _create_ui() -> void:
 	sensitivity_value_label.add_theme_font_size_override("font_size", 13)
 	sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
 	pause_content.add_child(sensitivity_value_label)
+
+	var fov_title := Label.new()
+	fov_title.text = "مجال الرؤية (FOV)"
+	fov_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fov_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	fov_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(fov_title)
+
+	var fov_slider := HSlider.new()
+	fov_slider.name = "CameraFOVSlider"
+	fov_slider.min_value = 60.0
+	fov_slider.max_value = 100.0
+	fov_slider.step = 1.0
+	fov_slider.value = camera_fov_value
+	fov_slider.custom_minimum_size = Vector2(320, 24)
+	fov_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fov_slider.value_changed.connect(_on_camera_fov_changed)
+	pause_content.add_child(fov_slider)
+
+	camera_fov_value_label = Label.new()
+	camera_fov_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camera_fov_value_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	camera_fov_value_label.add_theme_font_size_override("font_size", 13)
+	camera_fov_value_label.text = "مجال الرؤية: %d°" % roundi(camera_fov_value)
+	pause_content.add_child(camera_fov_value_label)
 
 	var volume_title := Label.new()
 	volume_title.text = "مستوى الصوت العام"
@@ -1477,6 +1508,16 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _on_camera_fov_changed(value: float) -> void:
+	camera_fov_value = clampf(value, 60.0, 100.0)
+	if is_instance_valid(player):
+		var camera := player.get_node_or_null("Camera3D") as Camera3D
+		if is_instance_valid(camera):
+			camera.fov = camera_fov_value
+	if is_instance_valid(camera_fov_value_label):
+		camera_fov_value_label.text = "مجال الرؤية: %d°" % roundi(camera_fov_value)
+	_save_progress()
 
 func _on_mouse_sensitivity_changed(value: float) -> void:
 	mouse_sensitivity_value = clampf(value, 0.0008, 0.005)
