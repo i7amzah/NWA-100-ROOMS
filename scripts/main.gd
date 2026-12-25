@@ -2410,7 +2410,10 @@ func _try_open_door() -> void:
 					pad_mat.emission_enabled = true
 					pad_mat.emission = Color("#5b9b70")
 					sequence_visuals[i].material_override = pad_mat
-					message_label.text = "ترتيب صحيح %d / 4" % sequence_progress
+					if sequence_progress >= sequence_order.size():
+						message_label.text = "اكتمل ترتيب الأرقام — أصبح الباب جاهزاً"
+					else:
+						message_label.text = "ترتيب صحيح %d / %d" % [sequence_progress, sequence_order.size()]
 				else:
 					sequence_progress = 0
 					for pad in sequence_visuals:
@@ -2418,8 +2421,10 @@ func _try_open_door() -> void:
 						reset_mat.albedo_color = Color("#596574")
 						pad.material_override = reset_mat
 					message_label.text = "ترتيب خاطئ — أُعيد اللغز من البداية"
+				var sequence_message := message_label.text
 				await get_tree().create_timer(0.9).timeout
-				message_label.text = ""
+				if message_label.text == sequence_message:
+					message_label.text = ""
 				return
 	if has_keycard:
 		for i in range(switch_positions.size()):
