@@ -109,9 +109,9 @@ func _ready() -> void:
 	_apply_antialiasing_quality()
 	_setup_environment()
 	_build_room()
-	_restore_current_room_state()
 	_create_player()
 	_create_ui()
+	_restore_current_room_state()
 	if game_completed:
 		player.velocity = Vector3.ZERO
 		player.set_physics_process(false)
@@ -3037,6 +3037,7 @@ func _complete_room_transition() -> void:
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	await get_tree().create_timer(0.25).timeout
 	_build_room()
+	_restore_current_room_state()
 	# _build_room resets the flag; keep the new room locked until it is visible.
 	room_transition_in_progress = true
 	card_status_label.text = "بطاقة الدخول: غير موجودة"
