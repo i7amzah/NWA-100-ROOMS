@@ -1338,7 +1338,11 @@ func _create_ui() -> void:
 	pause_overlay.add_child(pause_center)
 
 	var pause_panel := PanelContainer.new()
-	pause_panel.custom_minimum_size = Vector2(440, 620)
+	var pause_viewport_size := get_viewport_rect().size
+	pause_panel.custom_minimum_size = Vector2(
+		minf(440.0, maxf(300.0, pause_viewport_size.x - 32.0)),
+		minf(620.0, maxf(280.0, pause_viewport_size.y - 32.0))
+	)
 	var pause_style := StyleBoxFlat.new()
 	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
 	pause_style.border_color = Color("#737d89")
@@ -1351,10 +1355,18 @@ func _create_ui() -> void:
 	pause_panel.add_theme_stylebox_override("panel", pause_style)
 	pause_center.add_child(pause_panel)
 
+	var pause_scroll := ScrollContainer.new()
+	pause_scroll.name = "PauseSettingsScroll"
+	pause_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pause_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	pause_panel.add_child(pause_scroll)
+
 	var pause_content := VBoxContainer.new()
 	pause_content.alignment = BoxContainer.ALIGNMENT_CENTER
 	pause_content.add_theme_constant_override("separation", 18)
-	pause_panel.add_child(pause_content)
+	pause_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pause_scroll.add_child(pause_content)
 
 	var pause_title := Label.new()
 	pause_title.text = "PAUSED"
