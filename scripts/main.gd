@@ -653,6 +653,66 @@ func _create_room_one() -> void:
 	hidden_key.visible = false
 	room_root.add_child(hidden_key)
 
+	var final_key_visual := Node3D.new()
+	final_key_visual.name = "RoomOne_FinalKeyVisual"
+	final_key_visual.position = Vector3(-2.0, 0.68, -0.48)
+	final_key_visual.scale = Vector3(0.12, 0.12, 0.12)
+	final_key_visual.visible = false
+	room_root.add_child(final_key_visual)
+	var final_key_metal := StandardMaterial3D.new()
+	final_key_metal.albedo_color = Color("#cbd3df")
+	final_key_metal.metallic = 0.92
+	final_key_metal.roughness = 0.2
+	var final_key_dark := StandardMaterial3D.new()
+	final_key_dark.albedo_color = Color("#343d4b")
+	final_key_dark.metallic = 0.78
+	final_key_dark.roughness = 0.27
+	var key_ring_mesh := TorusMesh.new()
+	key_ring_mesh.inner_radius = 0.105
+	key_ring_mesh.outer_radius = 0.16
+	key_ring_mesh.rings = 24
+	key_ring_mesh.ring_segments = 12
+	var key_ring := MeshInstance3D.new()
+	key_ring.name = "KeyRing"
+	key_ring.mesh = key_ring_mesh
+	key_ring.position = Vector3(-0.23, 0.025, 0)
+	key_ring.material_override = final_key_metal
+	final_key_visual.add_child(key_ring)
+	var key_shaft := MeshInstance3D.new()
+	key_shaft.name = "KeyShaft"
+	var key_shaft_mesh := BoxMesh.new()
+	key_shaft_mesh.size = Vector3(0.48, 0.055, 0.075)
+	key_shaft.mesh = key_shaft_mesh
+	key_shaft.position = Vector3(0.075, 0.025, 0)
+	key_shaft.material_override = final_key_metal
+	final_key_visual.add_child(key_shaft)
+	var key_tooth_one := MeshInstance3D.new()
+	key_tooth_one.name = "KeyToothOne"
+	var key_tooth_mesh := BoxMesh.new()
+	key_tooth_mesh.size = Vector3(0.075, 0.055, 0.13)
+	key_tooth_one.mesh = key_tooth_mesh
+	key_tooth_one.position = Vector3(0.22, 0.025, 0.075)
+	key_tooth_one.material_override = final_key_metal
+	final_key_visual.add_child(key_tooth_one)
+	var key_tooth_two := MeshInstance3D.new()
+	key_tooth_two.name = "KeyToothTwo"
+	var key_tooth_two_mesh := BoxMesh.new()
+	key_tooth_two_mesh.size = Vector3(0.075, 0.055, 0.105)
+	key_tooth_two.mesh = key_tooth_two_mesh
+	key_tooth_two.position = Vector3(0.055, 0.025, -0.065)
+	key_tooth_two.material_override = final_key_metal
+	final_key_visual.add_child(key_tooth_two)
+	var key_head_detail := MeshInstance3D.new()
+	key_head_detail.name = "KeyHeadDetail"
+	var key_head_mesh := CylinderMesh.new()
+	key_head_mesh.top_radius = 0.07
+	key_head_mesh.bottom_radius = 0.07
+	key_head_mesh.height = 0.018
+	key_head_detail.mesh = key_head_mesh
+	key_head_detail.position = Vector3(-0.23, 0.055, 0)
+	key_head_detail.material_override = final_key_dark
+	final_key_visual.add_child(key_head_detail)
+
 	_add_interaction_zone("DeskInteraction", "المكتب والأدراج", Vector3(-2.0, 1.35, -1.35), Vector3(3.5, 1.4, 1.0))
 	_add_interaction_zone("ClockInteraction", "الساعة", Vector3(0.0, 3.9, 8.35), Vector3(1.8, 1.1, 0.7))
 	_add_interaction_zone("FrameInteraction1", "الإطار 1", Vector3(-3.6, 2.8, 8.35), Vector3(1.7, 1.25, 0.55))
@@ -1072,34 +1132,39 @@ func _interact_room_one(target_name: String = "") -> void:
 					room_one_drawer_two_tween.set_trans(Tween.TRANS_SINE)
 					room_one_drawer_two_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.12)
 				var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
-				if is_instance_valid(hidden_key):
+				var key_visual := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D
+				if is_instance_valid(hidden_key) and is_instance_valid(key_visual):
 					if is_instance_valid(room_one_key_tween):
 						room_one_key_tween.kill()
 					var key_rest_position := Vector3(-2.0, 0.68, -0.48)
 					hidden_key.position = key_rest_position + Vector3(0, -0.14, 0)
 					hidden_key.scale = Vector3(0.12, 0.12, 0.12)
-					hidden_key.visible = true
+					hidden_key.visible = false
+					key_visual.position = key_rest_position + Vector3(0, -0.14, 0)
+					key_visual.scale = Vector3(0.12, 0.12, 0.12)
+					key_visual.visible = true
 					room_one_key_tween = create_tween()
 					room_one_key_tween.set_parallel(true)
 					room_one_key_tween.set_trans(Tween.TRANS_BACK)
 					room_one_key_tween.set_ease(Tween.EASE_OUT)
-					room_one_key_tween.tween_property(hidden_key, "scale", Vector3.ONE, 0.5)
-					room_one_key_tween.tween_property(hidden_key, "position", key_rest_position, 0.5)
+					room_one_key_tween.tween_property(key_visual, "scale", Vector3.ONE, 0.5)
+					room_one_key_tween.tween_property(key_visual, "position", key_rest_position, 0.5)
 				message_label.text = "انفتح الدرج الثاني! وجدت مفتاح الخروج بداخله."
 		elif room_one_drawer_two_open and not room_one_final_key_found:
 			room_one_final_key_found = true
 			has_keycard = true
 			var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
-			if is_instance_valid(hidden_key):
+			var key_visual := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D
+			if is_instance_valid(hidden_key) and is_instance_valid(key_visual):
 				if is_instance_valid(room_one_key_tween):
 					room_one_key_tween.kill()
 				room_one_key_tween = create_tween()
 				room_one_key_tween.set_parallel(true)
 				room_one_key_tween.set_trans(Tween.TRANS_CUBIC)
 				room_one_key_tween.set_ease(Tween.EASE_IN)
-				room_one_key_tween.tween_property(hidden_key, "scale", Vector3.ZERO, 0.3)
-				room_one_key_tween.tween_property(hidden_key, "position", hidden_key.position + Vector3(0, 0.22, 0), 0.3)
-				room_one_key_tween.chain().tween_callback(func(): hidden_key.visible = false)
+				room_one_key_tween.tween_property(key_visual, "scale", Vector3.ZERO, 0.3)
+				room_one_key_tween.tween_property(key_visual, "position", key_visual.position + Vector3(0, 0.22, 0), 0.3)
+				room_one_key_tween.chain().tween_callback(func(): key_visual.visible = false)
 			card_status_label.text = "مفتاح الخروج: تم الحصول عليه"
 			card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
 			message_label.text = "حصلت على مفتاح الخروج. اتجه إلى الباب واضغط E."
