@@ -244,9 +244,9 @@ func _create_room_one() -> void:
 	var lock_panel := MeshInstance3D.new()
 	lock_panel.name = "RoomOne_SecondDrawerLock"
 	var lock_mesh := BoxMesh.new()
-	lock_mesh.size = Vector3(0.62, 0.22, 0.045)
+	lock_mesh.size = Vector3(0.4, 0.22, 0.045)
 	lock_panel.mesh = lock_mesh
-	lock_panel.position = Vector3(-2.0, 0.52, -0.79)
+	lock_panel.position = Vector3(-1.65, 0.52, -0.79)
 	var lock_material := StandardMaterial3D.new()
 	lock_material.albedo_color = Color("#171b20")
 	lock_material.metallic = 0.65
@@ -257,7 +257,7 @@ func _create_room_one() -> void:
 	room_one_code_display = Label3D.new()
 	room_one_code_display.name = "RoomOne_CodeDisplay"
 	room_one_code_display.text = "LOCK  /  ----"
-	room_one_code_display.position = Vector3(-2.0, 0.55, -0.755)
+	room_one_code_display.position = Vector3(-1.65, 0.55, -0.755)
 	room_one_code_display.font_size = 18
 	room_one_code_display.pixel_size = 0.0045
 	room_one_code_display.modulate = Color("#d5dce5")
