@@ -54,7 +54,15 @@ func _physics_process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_S):
 		input_z += 1.0
 
-	is_crouching = Input.is_key_pressed(KEY_CTRL)
+	var wants_to_crouch := Input.is_key_pressed(KEY_CTRL)
+	var current_capsule_height := (body_collision.shape as CapsuleShape3D).height
+	if wants_to_crouch:
+		is_crouching = true
+	elif current_capsule_height < standing_capsule_height - 0.05 and not _has_standing_clearance():
+		is_crouching = true
+	else:
+		is_crouching = false
+
 	var target_height := crouching_capsule_height if is_crouching else standing_capsule_height
 	var target_camera_height := crouching_camera_height if is_crouching else standing_camera_height
 	if body_collision.shape is CapsuleShape3D:
@@ -78,3 +86,18 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, current_speed * 5.0 * delta)
 
 	move_and_slide()
+func _has_standing_clearance() -> bool:
+	var standing_shape := CapsuleShape3D.new()
+	standing_shape.radius = 0.38
+	standing_shape.height = standing_capsule_height
+
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = standing_shape
+	query.transform = global_transform * Transform3D(Basis(), Vector3(0, standing_capsule_height * 0.5, 0))
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+
+	var space_state := get_world_3d().direct_space_state
+	return space_state.intersect_shape(query, 8).is_empty()
