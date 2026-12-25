@@ -47,6 +47,8 @@ var room_one_cabinet_door_tween: Tween
 var room_one_cabinet_light: OmniLight3D
 var room_one_token_tween: Tween
 var room_one_key_tween: Tween
+var exit_door_tween: Tween
+var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
 var room_one_code_solved := false
@@ -1313,6 +1315,21 @@ func _try_open_door() -> void:
 	if not is_instance_valid(player):
 		return
 
+	if room_number == 1 and room_one_final_key_found:
+		if exit_door_opening:
+			return
+		exit_door_opening = true
+		message_label.text = "تم فتح قفل الباب..."
+		_play_exit_door_sound()
+		if is_instance_valid(exit_door_tween):
+			exit_door_tween.kill()
+		exit_door_tween = create_tween()
+		exit_door_tween.set_trans(Tween.TRANS_CUBIC)
+		exit_door_tween.set_ease(Tween.EASE_OUT)
+		exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
+		exit_door_tween.tween_callback(_complete_room_transition)
+		return
+
 	if not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
 		has_keycard = true
 		if is_instance_valid(keycard_visual):
@@ -1393,10 +1410,59 @@ func _try_open_door() -> void:
 		message_label.text = "اكتملت الغرف المئة!"
 		return
 
+	if exit_door_opening:
+		return
+	exit_door_opening = true
+	_play_exit_door_sound()
+	if is_instance_valid(exit_door_tween):
+		exit_door_tween.kill()
+	exit_door_tween = create_tween()
+	exit_door_tween.set_trans(Tween.TRANS_CUBIC)
+	exit_door_tween.set_ease(Tween.EASE_OUT)
+	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
+	exit_door_tween.tween_callback(_complete_room_transition)
+
+func _play_exit_door_sound() -> void:
+	if not is_instance_valid(room_root):
+		return
+	var sample_rate := 22050
+	var duration := 0.9
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var progress := t / duration
+		var envelope := sin(PI * progress) * (1.0 - progress * 0.35)
+		var frequency := lerp(105.0, 58.0, progress)
+		var tone := sin(TAU * frequency * t) * 0.65 + sin(TAU * frequency * 1.48 * t) * 0.2
+		var value := int(clamp(tone * envelope * 0.22, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, value)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = pcm
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = "ExitDoorOpeningSound"
+	audio.stream = stream
+	audio.position = Vector3(0, 1.8, -9)
+	audio.unit_size = 4.0
+	audio.max_distance = 18.0
+	audio.volume_db = -3.0
+	room_root.add_child(audio)
+	audio.finished.connect(audio.queue_free)
+	audio.play()
+
+func _complete_room_transition() -> void:
+	if not is_instance_valid(door_body):
+		return
 	door_body.queue_free()
 	if not completed_rooms.has(room_number):
 		completed_rooms.append(room_number)
 	room_number += 1
+	exit_door_opening = false
+	exit_door_tween = null
 	_save_progress()
 	message_label.text = "تم فتح الباب"
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
