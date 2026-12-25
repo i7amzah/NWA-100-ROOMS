@@ -66,6 +66,10 @@ func _ready() -> void:
 	_build_room()
 	_create_player()
 	_create_ui()
+	if game_completed:
+		player.velocity = Vector3.ZERO
+		player.set_physics_process(false)
+		message_label.text = "اكتملت الغرف المئة!\nلقد أنهيت NWA • 100 ROOMS"
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _load_progress() -> void:
@@ -82,6 +86,7 @@ func _load_progress() -> void:
 		var parsed_room := room_text.to_int()
 		if parsed_room >= 1 and parsed_room <= 100 and not completed_rooms.has(parsed_room):
 			completed_rooms.append(parsed_room)
+	game_completed = completed_rooms.has(100)
 
 func _save_progress() -> void:
 	var save_file := ConfigFile.new()
