@@ -34,7 +34,9 @@ var room_one_clock_checked := false
 var room_one_drawer_one: MeshInstance3D
 var room_one_drawer_two: MeshInstance3D
 var room_one_drawer_one_open := false
+var room_one_drawer_two_open := false
 var room_one_paper_inspected := false
+var room_one_final_key_found := false
 
 func _ready() -> void:
 	_load_progress()
@@ -324,6 +326,19 @@ func _create_room_one() -> void:
 	room_one_clock_checked = false
 	room_one_drawer_one_open = false
 	room_one_paper_inspected = false
+	room_one_drawer_two_open = false
+	room_one_final_key_found = false
+	var hidden_key := Label3D.new()
+	hidden_key.name = "RoomOne_FinalKey"
+	hidden_key.text = "NWA  /  KEY"
+	hidden_key.position = Vector3(-2.0, 0.68, -0.48)
+	hidden_key.font_size = 22
+	hidden_key.pixel_size = 0.009
+	hidden_key.modulate = Color("#e2e6ec")
+	hidden_key.outline_size = 5
+	hidden_key.outline_modulate = Color("#20252c")
+	hidden_key.visible = false
+	room_root.add_child(hidden_key)
 
 func _create_number_keypad() -> void:
 	keypad_input = ""
@@ -616,9 +631,26 @@ func _interact_room_one() -> void:
 				zoom_tween.tween_property(camera, "fov", 38.0, 0.35)
 				zoom_tween.tween_interval(1.8)
 				zoom_tween.tween_property(camera, "fov", 75.0, 0.45)
-			message_label.text = "قرّبت الورقة وفحصت طيّاتها. لا يظهر نص واضح بعد."
+			message_label.text = "قرّبت الورقة وفحصت طيّاتها. لاحظت أن الساعة والإطار قد يكملان الدليل."
+		elif room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and not room_one_drawer_two_open:
+			room_one_drawer_two_open = true
+			if is_instance_valid(room_one_drawer_two):
+				var second_tween := create_tween()
+				second_tween.set_trans(Tween.TRANS_QUAD)
+				second_tween.set_ease(Tween.EASE_OUT)
+				second_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.45)
+			var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
+			if is_instance_valid(hidden_key):
+				hidden_key.visible = true
+			message_label.text = "انفتح الدرج الثاني! وجدت مفتاح الخروج بداخله."
+		elif room_one_drawer_two_open and not room_one_final_key_found:
+			room_one_final_key_found = true
+			has_keycard = true
+			card_status_label.text = "مفتاح الخروج: تم الحصول عليه"
+			card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
+			message_label.text = "حصلت على مفتاح الخروج. اتجه إلى الباب واضغط E."
 		else:
-			message_label.text = "الدرج الأول فارغ الآن. الدرج الثاني ما زال مغلقاً."
+			message_label.text = "فحصت الدرجين. مفتاح الخروج أصبح معك."
 	elif p.distance_to(Vector3(0.0, 3.9, 8.7)) < 3.0:
 		room_one_clock_checked = true
 		message_label.text = "الساعة متوقفة — تذكّر موضع العقارب كدليل للرمز."
@@ -637,7 +669,13 @@ func _interact_room_one() -> void:
 		else:
 			message_label.text = "افحص ورقة المكتب والساعة واللوحة أولاً."
 	elif p.distance_to(door_body.global_position) < 4.5:
-		message_label.text = "الباب يحتاج المفتاح النهائي من لغز الغرفة."
+		if room_one_final_key_found:
+			message_label.text = "اضغط E مرة أخرى لفتح باب الغرفة التالية."
+			await get_tree().create_timer(0.8).timeout
+			message_label.text = ""
+			_try_open_door()
+			return
+		message_label.text = "الباب يحتاج مفتاح الخروج من لغز الغرفة."
 	else:
 		message_label.text = "اقترب من المكتب أو الساعة أو اللوحات أو الخزانة للتفاعل."
 	await get_tree().create_timer(1.8).timeout
