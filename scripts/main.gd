@@ -1562,6 +1562,11 @@ func _swing_exit_door() -> void:
 	exit_door_tween.set_trans(Tween.TRANS_CUBIC)
 	exit_door_tween.set_ease(Tween.EASE_OUT)
 	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
+	exit_door_tween.set_trans(Tween.TRANS_SINE)
+	exit_door_tween.set_ease(Tween.EASE_OUT)
+	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(94.0), 0.12)
+	exit_door_tween.set_ease(Tween.EASE_IN_OUT)
+	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.16)
 	exit_door_tween.tween_callback(_complete_room_transition)
 
 
