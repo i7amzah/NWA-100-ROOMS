@@ -3,6 +3,7 @@ extends CharacterBody3D
 @export var move_speed: float = 4.8
 @export var mouse_sensitivity: float = 0.0022
 @export_range(60.0, 100.0, 1.0) var camera_fov: float = 75.0
+@export_range(0.0, 1.0, 0.05) var camera_shake_strength: float = 0.35
 @export var jump_velocity: float = 4.2
 
 var gravity: float = 18.0
@@ -17,6 +18,8 @@ var standing_capsule_height := 1.8
 var crouching_capsule_height := 1.2
 var sprint_multiplier := 1.55
 var crouch_speed := 2.6
+var camera_bob_time := 0.0
+var camera_bob_offset := Vector3.ZERO
 
 func _ready() -> void:
 	body_collision = CollisionShape3D.new()
@@ -81,6 +84,21 @@ func _physics_process(delta: float) -> void:
 		(body_collision.shape as CapsuleShape3D).height = move_toward((body_collision.shape as CapsuleShape3D).height, target_height, 4.5 * delta)
 	body_collision.position.y = (body_collision.shape as CapsuleShape3D).height * 0.5
 	camera.position.y = move_toward(camera.position.y, target_camera_height, 5.0 * delta)
+
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var movement_amount := clampf(horizontal_speed / (move_speed * sprint_multiplier), 0.0, 1.0)
+	if is_on_floor() and movement_amount > 0.08:
+		var bob_rate := 8.5 if not Input.is_key_pressed(KEY_SHIFT) else 11.5
+		camera_bob_time += delta * bob_rate
+		var bob_scale := camera_shake_strength * movement_amount
+		camera_bob_offset.x = sin(camera_bob_time * 0.5) * 0.018 * bob_scale
+		camera_bob_offset.y = absf(sin(camera_bob_time)) * 0.035 * bob_scale
+		camera_bob_offset.z = cos(camera_bob_time) * 0.008 * bob_scale
+	else:
+		camera_bob_offset = camera_bob_offset.lerp(Vector3.ZERO, minf(delta * 8.0, 1.0))
+	camera.position.x = camera_bob_offset.x
+	camera.position.y += camera_bob_offset.y
+	camera.position.z = camera_bob_offset.z
 
 	var input_vector := Vector2(input_x, input_z).normalized()
 	var direction := (global_transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
