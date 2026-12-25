@@ -304,6 +304,19 @@ func _create_room_one() -> void:
 	note.outline_modulate = Color("#20252c")
 	room_root.add_child(note)
 
+	# Hidden evidence slip revealed when the first drawer is opened.
+	var drawer_slip := Label3D.new()
+	drawer_slip.name = "RoomOne_DrawerSlip"
+	drawer_slip.text = "EVIDENCE  /  INSPECT"
+	drawer_slip.position = Vector3(-2.0, 0.98, -0.48)
+	drawer_slip.font_size = 20
+	drawer_slip.pixel_size = 0.008
+	drawer_slip.modulate = Color("#e2e6ec")
+	drawer_slip.outline_size = 4
+	drawer_slip.outline_modulate = Color("#20252c")
+	drawer_slip.visible = false
+	room_root.add_child(drawer_slip)
+
 	room_one_note_seen = false
 	room_one_first_drawer_open = false
 	room_one_frame_checked = false
@@ -581,6 +594,9 @@ func _interact_room_one() -> void:
 		elif not room_one_first_drawer_open:
 			room_one_first_drawer_open = true
 			room_one_drawer_one_open = true
+			var slip := room_root.get_node_or_null("RoomOne_DrawerSlip") as Label3D
+			if is_instance_valid(slip):
+				slip.visible = true
 			if is_instance_valid(room_one_drawer_one):
 				var drawer_tween := create_tween()
 				drawer_tween.set_trans(Tween.TRANS_QUAD)
