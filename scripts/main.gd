@@ -2102,7 +2102,13 @@ func _process(_delta: float) -> void:
 			if player.global_position.distance_to(spot) < 2.0:
 				near_pad = true
 				break
-		hint_label.text = "اضغط E لاختيار الرقم" if near_pad else "رتّب الأرقام: 2 ثم 4 ثم 1 ثم 3"
+		if near_pad:
+			hint_label.text = "اضغط E لاختيار الرقم"
+		else:
+			var sequence_hint_parts := PackedStringArray()
+			for order_value in sequence_order:
+				sequence_hint_parts.append(str(order_value))
+			hint_label.text = "رتّب الأرقام: " + " ثم ".join(sequence_hint_parts)
 	elif has_keycard and switch_positions.size() > 0 and activated_switches.has(false):
 		var near_switch := false
 		for i in range(switch_positions.size()):
