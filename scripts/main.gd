@@ -70,8 +70,10 @@ func _ready() -> void:
 	if game_completed:
 		player.velocity = Vector3.ZERO
 		player.set_physics_process(false)
-		message_label.text = "اكتملت الغرف المئة!\nلقد أنهيت NWA • 100 ROOMS"
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_show_completion_screen()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _load_progress() -> void:
 	var save_file := ConfigFile.new()
