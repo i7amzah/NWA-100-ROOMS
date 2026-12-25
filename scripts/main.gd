@@ -41,6 +41,7 @@ var room_one_cabinet_open := false
 var room_one_cabinet_token_found := false
 var room_one_cabinet_door: MeshInstance3D
 var room_one_cabinet_hinge: Node3D
+var room_one_cabinet_light: OmniLight3D
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
 var room_one_code_solved := false
@@ -573,6 +574,18 @@ func _create_room_one() -> void:
 	cabinet_token.outline_modulate = Color("#20252c")
 	cabinet_token.visible = false
 	room_root.add_child(cabinet_token)
+
+	# Soft cool-white interior light stays off until the cabinet door opens.
+	room_one_cabinet_light = OmniLight3D.new()
+	room_one_cabinet_light.name = "RoomOne_CabinetInteriorLight"
+	room_one_cabinet_light.position = Vector3(3.55, 2.48, -3.58)
+	room_one_cabinet_light.light_color = Color("#dce6f2")
+	room_one_cabinet_light.light_energy = 1.35
+	room_one_cabinet_light.omni_range = 3.2
+	room_one_cabinet_light.omni_attenuation = 1.25
+	room_one_cabinet_light.shadow_enabled = false
+	room_one_cabinet_light.visible = false
+	room_root.add_child(room_one_cabinet_light)
 	var hidden_key := Label3D.new()
 	hidden_key.name = "RoomOne_FinalKey"
 	hidden_key.text = "NWA  /  KEY"
@@ -1030,6 +1043,13 @@ func _interact_room_one(target_name: String = "") -> void:
 				cabinet_tween.set_trans(Tween.TRANS_QUAD)
 				cabinet_tween.set_ease(Tween.EASE_OUT)
 				cabinet_tween.tween_property(room_one_cabinet_hinge, "rotation:y", deg_to_rad(-68.0), 0.55)
+			if is_instance_valid(room_one_cabinet_light):
+				room_one_cabinet_light.visible = true
+				room_one_cabinet_light.light_energy = 0.0
+				var light_tween := create_tween()
+				light_tween.set_trans(Tween.TRANS_SINE)
+				light_tween.set_ease(Tween.EASE_OUT)
+				light_tween.tween_property(room_one_cabinet_light, "light_energy", 1.35, 0.7)
 			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
 			if is_instance_valid(token):
 				token.visible = true
