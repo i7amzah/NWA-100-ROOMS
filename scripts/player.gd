@@ -55,7 +55,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
-	elif Input.is_key_pressed(KEY_SPACE):
+	elif Input.is_key_just_pressed(KEY_SPACE):
 		velocity.y = jump_velocity
 
 	var input_x := 0.0
