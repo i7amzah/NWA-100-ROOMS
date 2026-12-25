@@ -21,6 +21,10 @@ var keypad_code := ""
 var keypad_input := ""
 var keypad_solved := false
 var keypad_visual: MeshInstance3D
+var sequence_positions: Array[Vector3] = []
+var sequence_visuals: Array[MeshInstance3D] = []
+var sequence_progress: int = 0
+var sequence_order: Array[int] = [2, 4, 1, 3]
 
 func _ready() -> void:
 	_setup_environment()
@@ -157,6 +161,7 @@ func _create_keycard() -> void:
 	room_root.add_child(keycard_visual)
 	_create_room_switches()
 	_create_number_keypad()
+	_create_sequence_puzzle()
 
 func _create_number_keypad() -> void:
 	keypad_input = ""
@@ -186,6 +191,46 @@ func _create_number_keypad() -> void:
 	clue.pixel_size = 0.008
 	clue.modulate = Color("#e0e5ec")
 	clue.outline_size = 5
+	clue.outline_modulate = Color("#20252c")
+	room_root.add_child(clue)
+
+func _create_sequence_puzzle() -> void:
+	sequence_positions.clear()
+	sequence_visuals.clear()
+	sequence_progress = 0
+	if room_number % 10 != 0:
+		return
+	var spots := [Vector3(-3.0, 0.18, 1.0), Vector3(-1.0, 0.18, 1.0), Vector3(1.0, 0.18, 1.0), Vector3(3.0, 0.18, 1.0)]
+	for i in range(spots.size()):
+		var spot: Vector3 = spots[i]
+		sequence_positions.append(spot)
+		var pad := MeshInstance3D.new()
+		pad.name = "SequencePad_%d" % (i + 1)
+		var pad_mesh := BoxMesh.new()
+		pad_mesh.size = Vector3(1.25, 0.18, 1.25)
+		pad.mesh = pad_mesh
+		pad.position = spot
+		var pad_material := StandardMaterial3D.new()
+		pad_material.albedo_color = Color("#596574")
+		pad_material.metallic = 0.35
+		pad.material_override = pad_material
+		room_root.add_child(pad)
+		sequence_visuals.append(pad)
+		var number_label := Label3D.new()
+		number_label.text = str(i + 1)
+		number_label.position = spot + Vector3(0.0, 0.35, 0.0)
+		number_label.font_size = 64
+		number_label.pixel_size = 0.012
+		number_label.modulate = Color("#f0f2f5")
+		room_root.add_child(number_label)
+	var clue := Label3D.new()
+	clue.name = "SequenceClue"
+	clue.text = "ORDER: 2  -  4  -  1  -  3"
+	clue.position = Vector3(0.0, 2.6, 2.8)
+	clue.font_size = 38
+	clue.pixel_size = 0.01
+	clue.modulate = Color("#e0e5ec")
+	clue.outline_size = 6
 	clue.outline_modulate = Color("#20252c")
 	room_root.add_child(clue)
 
@@ -326,6 +371,13 @@ func _process(_delta: float) -> void:
 		hint_label.text = "اضغط E لالتقاط بطاقة الدخول"
 	elif has_keycard and keypad_visual != null and not keypad_solved and player.global_position.distance_to(keypad_position) < 2.5:
 		hint_label.text = "أدخل الرمز على لوحة الأرقام ثم اضغط Enter: " + keypad_input
+	elif has_keycard and sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
+		var near_pad := false
+		for spot in sequence_positions:
+			if player.global_position.distance_to(spot) < 2.0:
+				near_pad = true
+				break
+		hint_label.text = "اضغط E لاختيار الرقم" if near_pad else "رتّب الأرقام: 2 ثم 4 ثم 1 ثم 3"
 	elif has_keycard and switch_positions.size() > 0 and activated_switches.has(false):
 		var near_switch := false
 		for i in range(switch_positions.size()):
@@ -381,6 +433,32 @@ func _try_open_door() -> void:
 		message_label.text = ""
 		return
 
+	if has_keycard and sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
+		for i in range(sequence_positions.size()):
+			if player.global_position.distance_to(sequence_positions[i]) < 2.0:
+				if i + 1 == sequence_order[sequence_progress]:
+					sequence_progress += 1
+					var pad_mat := StandardMaterial3D.new()
+					pad_mat.albedo_color = Color("#a9d6b5")
+					pad_mat.emission_enabled = true
+					pad_mat.emission = Color("#5b9b70")
+					sequence_visuals[i].material_override = pad_mat
+					message_label.text = "ترتيب صحيح %d / 4" % sequence_progress
+				else:
+					sequence_progress = 0
+					for pad in sequence_visuals:
+						var reset_mat := StandardMaterial3D.new()
+						reset_mat.albedo_color = Color("#596574")
+						pad.material_override = reset_mat
+					message_label.text = "ترتيب خاطئ — أُعيد اللغز من البداية"
+				await get_tree().create_timer(0.9).timeout
+				message_label.text = ""
+				return
+			if sequence_progress == sequence_order.size():
+				message_label.text = "تم حل لغز الترتيب!"
+				await get_tree().create_timer(0.9).timeout
+				message_label.text = ""
+				return
 	if has_keycard:
 		for i in range(switch_positions.size()):
 			if not activated_switches[i] and player.global_position.distance_to(switch_positions[i]) < 2.0:
@@ -407,6 +485,11 @@ func _try_open_door() -> void:
 		return
 	if keypad_visual != null and not keypad_solved:
 		message_label.text = "أكمل لغز لوحة الأرقام أولاً"
+		await get_tree().create_timer(1.2).timeout
+		message_label.text = ""
+		return
+	if sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
+		message_label.text = "أكمل لغز ترتيب الأرقام أولاً"
 		await get_tree().create_timer(1.2).timeout
 		message_label.text = ""
 		return
