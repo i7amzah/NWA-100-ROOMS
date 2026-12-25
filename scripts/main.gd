@@ -2415,15 +2415,19 @@ func _try_open_door() -> void:
 		card_status_label.text = "بطاقة الدخول: تم الحصول عليها"
 		card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
 		message_label.text = "تم الحصول على بطاقة الدخول"
+		var timed_message := message_label.text
 		await get_tree().create_timer(1.1).timeout
-		message_label.text = ""
+		if message_label.text == timed_message:
+			message_label.text = ""
 		return
 
 	if has_keycard and sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
 		if sequence_progress == sequence_order.size():
 			message_label.text = "تم حل لغز الترتيب!"
+			var timed_message := message_label.text
 			await get_tree().create_timer(0.9).timeout
-			message_label.text = ""
+			if message_label.text == timed_message:
+				message_label.text = ""
 			return
 		for i in range(sequence_positions.size()):
 			if player.global_position.distance_to(sequence_positions[i]) < 2.0:
@@ -2462,8 +2466,10 @@ func _try_open_door() -> void:
 					active_mat.emission_energy_multiplier = 1.2
 					switch_visuals[i].material_override = active_mat
 				message_label.text = "تم تفعيل المفتاح %d / %d" % [i + 1, switch_positions.size()]
+				var timed_message := message_label.text
 				await get_tree().create_timer(0.9).timeout
-				message_label.text = ""
+				if message_label.text == timed_message:
+					message_label.text = ""
 				return
 	if not is_instance_valid(door_body):
 		return
@@ -2471,23 +2477,31 @@ func _try_open_door() -> void:
 		return
 	if not has_keycard:
 		message_label.text = "الباب مقفل — اعثر على بطاقة الدخول"
+		var timed_message := message_label.text
 		await get_tree().create_timer(1.2).timeout
-		message_label.text = ""
+		if message_label.text == timed_message:
+			message_label.text = ""
 		return
 	if keypad_visual != null and not keypad_solved:
 		message_label.text = "أكمل لغز لوحة الأرقام أولاً"
+		var timed_message := message_label.text
 		await get_tree().create_timer(1.2).timeout
-		message_label.text = ""
+		if message_label.text == timed_message:
+			message_label.text = ""
 		return
 	if sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
 		message_label.text = "أكمل لغز ترتيب الأرقام أولاً"
+		var timed_message := message_label.text
 		await get_tree().create_timer(1.2).timeout
-		message_label.text = ""
+		if message_label.text == timed_message:
+			message_label.text = ""
 		return
 	if activated_switches.has(false):
 		message_label.text = "الباب يحتاج تفعيل المفاتيح الثلاثة أولاً"
+		var timed_message := message_label.text
 		await get_tree().create_timer(1.2).timeout
-		message_label.text = ""
+		if message_label.text == timed_message:
+			message_label.text = ""
 		return
 	if room_number >= 100:
 		if game_completed:
