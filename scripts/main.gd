@@ -1549,6 +1549,13 @@ func _animate_exit_handle() -> void:
 
 func _swing_exit_door() -> void:
 	_play_exit_door_sound()
+	if is_instance_valid(room_exit_handle_pivot):
+		var handle_settle_tween := create_tween()
+		handle_settle_tween.set_trans(Tween.TRANS_SINE)
+		handle_settle_tween.set_ease(Tween.EASE_OUT)
+		handle_settle_tween.tween_property(room_exit_handle_pivot, "rotation:z", deg_to_rad(-5.0), 0.14)
+		handle_settle_tween.set_ease(Tween.EASE_IN_OUT)
+		handle_settle_tween.tween_property(room_exit_handle_pivot, "rotation:z", 0.0, 0.26)
 	if is_instance_valid(exit_door_tween):
 		exit_door_tween.kill()
 	exit_door_tween = create_tween()
