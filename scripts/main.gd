@@ -52,6 +52,7 @@ var room_one_token_tween: Tween
 var room_one_key_tween: Tween
 var exit_door_tween: Tween
 var exit_door_sequence_started: bool = false
+var room_transition_in_progress: bool = false
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -117,6 +118,7 @@ func _build_room() -> void:
 	if is_instance_valid(room_root):
 		room_root.queue_free()
 	exit_door_sequence_started = false
+	room_transition_in_progress = false
 	room_root = Node3D.new()
 	room_root.name = "Room_%02d" % room_number
 	add_child(room_root)
@@ -1745,9 +1747,12 @@ func _play_exit_door_sound() -> void:
 	audio.play()
 
 func _complete_room_transition() -> void:
+	if room_transition_in_progress:
+		return
 	if not is_instance_valid(door_body) or not is_instance_valid(transition_fade) or not is_instance_valid(player):
 		return
 
+	room_transition_in_progress = true
 	# Move the player through the opened doorway before changing rooms.
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
