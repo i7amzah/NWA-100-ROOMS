@@ -970,6 +970,42 @@ func _is_near_room_one_code_lock() -> bool:
 		return false
 	return player.global_position.distance_to(Vector3(-1.65, 1.0, -0.9)) < 2.0
 
+func _play_room_one_key_sound(is_collecting: bool) -> void:
+	if not is_instance_valid(room_root):
+		return
+	var sample_rate := 22050
+	var duration := 0.38
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	var first_frequency := 740.0 if is_collecting else 520.0
+	var second_frequency := 490.0 if is_collecting else 880.0
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var progress := time / duration
+		var envelope := pow(1.0 - progress, 2.2)
+		var blend := clamp(progress * 2.4, 0.0, 1.0)
+		var frequency := lerp(first_frequency, second_frequency, blend)
+		var tone := sin(TAU * frequency * time) * 0.72
+		tone += sin(TAU * frequency * 2.0 * time) * 0.18
+		var sample_value := int(clamp(tone * envelope * 0.16, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, sample_value)
+	var sound_stream := AudioStreamWAV.new()
+	sound_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	sound_stream.mix_rate = sample_rate
+	sound_stream.stereo = false
+	sound_stream.data = pcm
+	var sound_player := AudioStreamPlayer3D.new()
+	sound_player.name = "RoomOneKeySound"
+	sound_player.stream = sound_stream
+	sound_player.position = Vector3(-2.0, 0.72, -0.48)
+	sound_player.unit_size = 3.0
+	sound_player.max_distance = 14.0
+	sound_player.volume_db = -5.0
+	room_root.add_child(sound_player)
+	sound_player.finished.connect(sound_player.queue_free)
+	sound_player.play()
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
@@ -1147,6 +1183,7 @@ func _interact_room_one(target_name: String = "") -> void:
 					key_visual.position = key_rest_position + Vector3(0, -0.14, 0)
 					key_visual.scale = Vector3(0.12, 0.12, 0.12)
 					key_visual.visible = true
+					_play_room_one_key_sound(false)
 					room_one_key_tween = create_tween()
 					room_one_key_tween.set_parallel(true)
 					room_one_key_tween.set_trans(Tween.TRANS_BACK)
@@ -1160,6 +1197,7 @@ func _interact_room_one(target_name: String = "") -> void:
 			var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
 			var key_visual := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D
 			if is_instance_valid(hidden_key) and is_instance_valid(key_visual):
+				_play_room_one_key_sound(true)
 				if is_instance_valid(room_one_key_tween):
 					room_one_key_tween.kill()
 				room_one_key_tween = create_tween()
