@@ -1578,6 +1578,16 @@ func _swing_exit_door() -> void:
 	_play_exit_door_sound()
 	_animate_exit_frame_settle()
 	_emit_exit_frame_dust()
+	# A tiny hinge-side shudder gives the heavy door a touch of weight as it breaks free.
+	if is_instance_valid(door_body):
+		var door_rest_position := door_body.position
+		var door_shudder_tween := create_tween()
+		door_shudder_tween.set_trans(Tween.TRANS_SINE)
+		door_shudder_tween.set_ease(Tween.EASE_OUT)
+		door_shudder_tween.tween_property(door_body, "position:z", door_rest_position.z + 0.012, 0.055)
+		door_shudder_tween.tween_property(door_body, "position:z", door_rest_position.z - 0.006, 0.075)
+		door_shudder_tween.set_ease(Tween.EASE_IN_OUT)
+		door_shudder_tween.tween_property(door_body, "position:z", door_rest_position.z, 0.14)
 	if is_instance_valid(room_exit_handle_pivot):
 		var handle_settle_tween := create_tween()
 		handle_settle_tween.set_trans(Tween.TRANS_SINE)
