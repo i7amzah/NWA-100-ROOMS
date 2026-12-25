@@ -670,7 +670,7 @@ func _interact_room_one() -> void:
 			message_label.text = "افحص ورقة المكتب والساعة واللوحة أولاً."
 	elif p.distance_to(door_body.global_position) < 4.5:
 		if room_one_final_key_found:
-			message_label.text = "اضغط E مرة أخرى لفتح باب الغرفة التالية."
+			message_label.text = "تم العثور على المفتاح — يجري فتح باب الغرفة التالية."
 			await get_tree().create_timer(0.8).timeout
 			message_label.text = ""
 			_try_open_door()
