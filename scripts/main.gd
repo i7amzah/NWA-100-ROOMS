@@ -40,6 +40,9 @@ var room_one_final_key_found := false
 var room_one_cabinet_open := false
 var room_one_cabinet_token_found := false
 var room_one_cabinet_door: MeshInstance3D
+var room_one_drawer_code := "0420"
+var room_one_code_input := ""
+var room_one_code_solved := false
 
 func _ready() -> void:
 	_load_progress()
@@ -299,7 +302,7 @@ func _create_room_one() -> void:
 
 	var clock := Label3D.new()
 	clock.name = "RoomOne_Clock"
-	clock.text = "NWA  /  CLOCK"
+	clock.text = "STOPPED  /  04:20"
 	clock.position = Vector3(0.0, 4.0, 8.7)
 	clock.font_size = 32
 	clock.pixel_size = 0.01
@@ -312,7 +315,7 @@ func _create_room_one() -> void:
 	# not a fabricated numeric solution.
 	var note := Label3D.new()
 	note.name = "RoomOne_DeskNote"
-	note.text = "THE LOST KEY"
+	note.text = "THE LOST KEY  /  READ CLOCK\nHOURS THEN MINUTES"
 	note.position = Vector3(-2.0, 1.38, -1.55)
 	note.font_size = 28
 	note.pixel_size = 0.009
@@ -600,7 +603,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_E:
+		if room_number == 1 and is_instance_valid(player) and player.global_position.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.8 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
+			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and room_one_code_input.length() < 4:
+				room_one_code_input += str(event.keycode - KEY_0)
+				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
+			elif event.keycode == KEY_BACKSPACE:
+				room_one_code_input = room_one_code_input.left(-1)
+				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
+			elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+				if room_one_code_input == room_one_drawer_code:
+					room_one_code_solved = true
+					message_label.text = "الرمز صحيح! اضغط E لفتح الدرج الثاني."
+				else:
+					message_label.text = "الرمز غير صحيح — راجع الورقة والساعة."
+				room_one_code_input = ""
+		elif event.keycode == KEY_E:
 			if room_number == 1:
 				_interact_room_one()
 			else:
@@ -660,16 +677,19 @@ func _interact_room_one() -> void:
 				zoom_tween.tween_property(camera, "fov", 75.0, 0.45)
 			message_label.text = "قرّبت الورقة وفحصت طيّاتها. لاحظت أن الساعة والإطار قد يكملان الدليل."
 		elif room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_drawer_two_open:
-			room_one_drawer_two_open = true
-			if is_instance_valid(room_one_drawer_two):
-				var second_tween := create_tween()
-				second_tween.set_trans(Tween.TRANS_QUAD)
-				second_tween.set_ease(Tween.EASE_OUT)
-				second_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.45)
-			var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
-			if is_instance_valid(hidden_key):
-				hidden_key.visible = true
-			message_label.text = "انفتح الدرج الثاني! وجدت مفتاح الخروج بداخله."
+			if not room_one_code_solved:
+				message_label.text = "لوحة الدرج مقفلة. أدخل الوقت من الورقة والساعة: 4 أرقام ثم Enter."
+			else:
+				room_one_drawer_two_open = true
+				if is_instance_valid(room_one_drawer_two):
+					var second_tween := create_tween()
+					second_tween.set_trans(Tween.TRANS_QUAD)
+					second_tween.set_ease(Tween.EASE_OUT)
+					second_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.45)
+				var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
+				if is_instance_valid(hidden_key):
+					hidden_key.visible = true
+				message_label.text = "انفتح الدرج الثاني! وجدت مفتاح الخروج بداخله."
 		elif room_one_drawer_two_open and not room_one_final_key_found:
 			room_one_final_key_found = true
 			has_keycard = true
@@ -680,7 +700,7 @@ func _interact_room_one() -> void:
 			message_label.text = "فحصت الدرجين. مفتاح الخروج أصبح معك."
 	elif p.distance_to(Vector3(0.0, 3.9, 8.7)) < 3.0:
 		room_one_clock_checked = true
-		message_label.text = "الساعة متوقفة — تذكّر موضع العقارب كدليل للرمز."
+		message_label.text = "الساعة متوقفة عند 04:20. الورقة تطلب قراءة الساعات ثم الدقائق."
 	elif p.distance_to(Vector3(-3.6, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(0.0, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(3.6, 2.8, 8.7)) < 3.0:
 		room_one_frame_checked = true
 		var frame_node := room_root.get_node_or_null("RoomOne_Frame_1") as MeshInstance3D
@@ -689,7 +709,7 @@ func _interact_room_one() -> void:
 			frame_tween.set_trans(Tween.TRANS_QUAD)
 			frame_tween.set_ease(Tween.EASE_OUT)
 			frame_tween.tween_property(frame_node, "position:z", 8.48, 0.3)
-		message_label.text = "تحققت من الإطار. تحرك قليلاً عن الجدار."
+		message_label.text = "الإطار تحرّك قليلاً — الدليل يؤكد أن الرمز من أربعة أرقام."
 	elif p.distance_to(Vector3(3.55, 1.3, -3.4)) < 2.5:
 		if not (room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked):
 			message_label.text = "الخزانة مقفلة. أكمل أدلة الورقة والساعة والإطار أولاً."
