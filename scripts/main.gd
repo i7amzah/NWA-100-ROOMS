@@ -358,6 +358,46 @@ func _create_room_one() -> void:
 	_add_block("CabinetShelfOne", Vector3(3.55, 0.72, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
+
+	# Fine interior shelf edging and concealed side supports (decorative, no collision).
+	var cabinet_trim_mat := StandardMaterial3D.new()
+	cabinet_trim_mat.albedo_color = Color("#aeb7c2")
+	cabinet_trim_mat.metallic = 0.62
+	cabinet_trim_mat.roughness = 0.34
+
+	for shelf_index in range(3):
+		var shelf_y := [0.72, 1.48, 2.22][shelf_index]
+		# Narrow front lip follows the shelf without changing its footprint.
+		var shelf_lip := MeshInstance3D.new()
+		shelf_lip.name = "CabinetShelfFrontTrim_%d" % (shelf_index + 1)
+		var shelf_lip_mesh := BoxMesh.new()
+		shelf_lip_mesh.size = Vector3(1.31, 0.035, 0.025)
+		shelf_lip.mesh = shelf_lip_mesh
+		shelf_lip.position = Vector3(3.55, shelf_y + 0.005, -2.935)
+		shelf_lip.material_override = cabinet_trim_mat
+		room_root.add_child(shelf_lip)
+
+		# Two small brackets sit beneath each shelf, inside the cabinet.
+		for support_x in [2.99, 4.11]:
+			var shelf_bracket := MeshInstance3D.new()
+			shelf_bracket.name = "CabinetShelfBracket_%d_%s" % [shelf_index + 1, str(support_x)]
+			var bracket_mesh := BoxMesh.new()
+			bracket_mesh.size = Vector3(0.045, 0.16, 0.055)
+			shelf_bracket.mesh = bracket_mesh
+			shelf_bracket.position = Vector3(support_x, shelf_y - 0.105, -3.045)
+			shelf_bracket.material_override = cabinet_trim_mat
+			room_root.add_child(shelf_bracket)
+
+	# Slim vertical rails reinforce both inner cabinet sides.
+	for rail_x in [2.91, 4.19]:
+		var side_rail := MeshInstance3D.new()
+		side_rail.name = "CabinetInnerSideRail_%s" % str(rail_x)
+		var side_rail_mesh := BoxMesh.new()
+		side_rail_mesh.size = Vector3(0.035, 2.48, 0.035)
+		side_rail.mesh = side_rail_mesh
+		side_rail.position = Vector3(rail_x, 1.35, -3.045)
+		side_rail.material_override = cabinet_trim_mat
+		room_root.add_child(side_rail)
 	for i in range(5):
 		var book := MeshInstance3D.new()
 		book.name = "CabinetBook_%d" % (i + 1)
