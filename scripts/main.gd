@@ -56,6 +56,8 @@ var exit_door_sequence_started: bool = false
 var room_transition_in_progress: bool = false
 var game_completed: bool = false
 var completion_overlay: Control
+var pause_overlay: Control
+var game_paused: bool = false
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -1117,6 +1119,64 @@ func _create_ui() -> void:
 	completion_overlay.z_index = 110
 	layer.add_child(completion_overlay)
 
+	pause_overlay = Control.new()
+	pause_overlay.name = "PauseOverlay"
+	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	pause_overlay.visible = false
+	pause_overlay.z_index = 120
+	pause_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(pause_overlay)
+
+	var pause_backdrop := ColorRect.new()
+	pause_backdrop.color = Color(0.008, 0.01, 0.014, 0.92)
+	pause_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.add_child(pause_backdrop)
+
+	var pause_center := CenterContainer.new()
+	pause_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pause_overlay.add_child(pause_center)
+
+	var pause_panel := PanelContainer.new()
+	pause_panel.custom_minimum_size = Vector2(420, 220)
+	var pause_style := StyleBoxFlat.new()
+	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
+	pause_style.border_color = Color("#737d89")
+	pause_style.set_border_width_all(2)
+	pause_style.set_corner_radius_all(12)
+	pause_style.content_margin_left = 28
+	pause_style.content_margin_right = 28
+	pause_style.content_margin_top = 24
+	pause_style.content_margin_bottom = 24
+	pause_panel.add_theme_stylebox_override("panel", pause_style)
+	pause_center.add_child(pause_panel)
+
+	var pause_content := VBoxContainer.new()
+	pause_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	pause_content.add_theme_constant_override("separation", 18)
+	pause_panel.add_child(pause_content)
+
+	var pause_title := Label.new()
+	pause_title.text = "PAUSED"
+	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_title.add_theme_color_override("font_color", Color("#ffffff"))
+	pause_title.add_theme_font_size_override("font_size", 30)
+	pause_content.add_child(pause_title)
+
+	var pause_hint := Label.new()
+	pause_hint.text = "اللعبة متوقفة مؤقتاً"
+	pause_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_hint.add_theme_color_override("font_color", Color("#b8c2ce"))
+	pause_hint.add_theme_font_size_override("font_size", 17)
+	pause_content.add_child(pause_hint)
+
+	var resume_button := Button.new()
+	resume_button.text = "متابعة اللعب  •  ESC"
+	resume_button.custom_minimum_size = Vector2(0, 46)
+	resume_button.focus_mode = Control.FOCUS_ALL
+	resume_button.pressed.connect(_resume_game)
+	pause_content.add_child(resume_button)
+
 	var completion_backdrop := ColorRect.new()
 	completion_backdrop.color = Color(0.008, 0.01, 0.014, 0.94)
 	completion_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1184,6 +1244,23 @@ func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
 
+func _pause_game() -> void:
+	if game_completed or game_paused or not is_instance_valid(pause_overlay):
+		return
+	game_paused = true
+	pause_overlay.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _resume_game() -> void:
+	if not game_paused:
+		return
+	game_paused = false
+	if is_instance_valid(pause_overlay):
+		pause_overlay.visible = false
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 func _show_completion_screen() -> void:
 	if is_instance_valid(completion_overlay):
 		completion_overlay.visible = true
@@ -1232,6 +1309,8 @@ func _play_room_one_key_sound(is_collecting: bool) -> void:
 	sound_player.play()
 
 func _process(_delta: float) -> void:
+	if get_tree().paused:
+		return
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
 	if room_number == 1 and not room_one_final_key_found:
@@ -1283,7 +1362,14 @@ func _process(_delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		if game_paused:
+			_resume_game()
+		else:
+			_pause_game()
+		get_viewport().set_input_as_handled()
+		return
+	if game_paused or game_completed:
+		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
