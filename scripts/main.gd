@@ -59,7 +59,9 @@ var completion_overlay: Control
 var pause_overlay: Control
 var game_paused: bool = false
 var mouse_sensitivity_value: float = 0.0022
+var audio_volume_value: float = 1.0
 var sensitivity_value_label: Label
+var audio_volume_value_label: Label
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -69,6 +71,7 @@ var room_one_code_display: Label3D
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
+	AudioServer.set_bus_volume_linear(0, audio_volume_value)
 	_setup_environment()
 	_build_room()
 	_create_player()
@@ -88,8 +91,10 @@ func _load_progress() -> void:
 		room_number = 1
 		completed_rooms.clear()
 		mouse_sensitivity_value = 0.0022
+		audio_volume_value = 1.0
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
+	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -107,6 +112,7 @@ func _save_progress() -> void:
 	save_file.set_value("progress", "current_room", room_number)
 	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
 	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
+	save_file.set_value("settings", "master_volume", audio_volume_value)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -1145,7 +1151,7 @@ func _create_ui() -> void:
 	pause_overlay.add_child(pause_center)
 
 	var pause_panel := PanelContainer.new()
-	pause_panel.custom_minimum_size = Vector2(440, 300)
+	pause_panel.custom_minimum_size = Vector2(440, 380)
 	var pause_style := StyleBoxFlat.new()
 	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
 	pause_style.border_color = Color("#737d89")
@@ -1201,6 +1207,31 @@ func _create_ui() -> void:
 	sensitivity_value_label.add_theme_font_size_override("font_size", 13)
 	sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
 	pause_content.add_child(sensitivity_value_label)
+
+	var volume_title := Label.new()
+	volume_title.text = "مستوى الصوت العام"
+	volume_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	volume_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	volume_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(volume_title)
+
+	var volume_slider := HSlider.new()
+	volume_slider.name = "MasterVolumeSlider"
+	volume_slider.min_value = 0.0
+	volume_slider.max_value = 1.0
+	volume_slider.step = 0.01
+	volume_slider.value = audio_volume_value
+	volume_slider.custom_minimum_size = Vector2(320, 24)
+	volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	volume_slider.value_changed.connect(_on_master_volume_changed)
+	pause_content.add_child(volume_slider)
+
+	audio_volume_value_label = Label.new()
+	audio_volume_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	audio_volume_value_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	audio_volume_value_label.add_theme_font_size_override("font_size", 13)
+	audio_volume_value_label.text = "مستوى الصوت: %d%%" % roundi(audio_volume_value * 100.0)
+	pause_content.add_child(audio_volume_value_label)
 
 	var resume_button := Button.new()
 	resume_button.text = "متابعة اللعب  •  ESC"
@@ -1282,6 +1313,13 @@ func _on_mouse_sensitivity_changed(value: float) -> void:
 		player.set("mouse_sensitivity", mouse_sensitivity_value)
 	if is_instance_valid(sensitivity_value_label):
 		sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
+	_save_progress()
+
+func _on_master_volume_changed(value: float) -> void:
+	audio_volume_value = clampf(value, 0.0, 1.0)
+	AudioServer.set_bus_volume_linear(0, audio_volume_value)
+	if is_instance_valid(audio_volume_value_label):
+		audio_volume_value_label.text = "مستوى الصوت: %d%%" % roundi(audio_volume_value * 100.0)
 	_save_progress()
 
 func _pause_game() -> void:
