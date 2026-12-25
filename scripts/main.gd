@@ -434,6 +434,11 @@ func _try_open_door() -> void:
 		return
 
 	if has_keycard and sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
+		if sequence_progress == sequence_order.size():
+			message_label.text = "تم حل لغز الترتيب!"
+			await get_tree().create_timer(0.9).timeout
+			message_label.text = ""
+			return
 		for i in range(sequence_positions.size()):
 			if player.global_position.distance_to(sequence_positions[i]) < 2.0:
 				if i + 1 == sequence_order[sequence_progress]:
@@ -451,11 +456,6 @@ func _try_open_door() -> void:
 						reset_mat.albedo_color = Color("#596574")
 						pad.material_override = reset_mat
 					message_label.text = "ترتيب خاطئ — أُعيد اللغز من البداية"
-				await get_tree().create_timer(0.9).timeout
-				message_label.text = ""
-				return
-			if sequence_progress == sequence_order.size():
-				message_label.text = "تم حل لغز الترتيب!"
 				await get_tree().create_timer(0.9).timeout
 				message_label.text = ""
 				return
