@@ -53,6 +53,7 @@ var room_one_key_tween: Tween
 var exit_door_tween: Tween
 var exit_door_sequence_started: bool = false
 var room_transition_in_progress: bool = false
+var game_completed: bool = false
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -1520,7 +1521,15 @@ func _try_open_door() -> void:
 		message_label.text = ""
 		return
 	if room_number >= 100:
-		message_label.text = "اكتملت الغرف المئة!"
+		if game_completed:
+			return
+		game_completed = true
+		if not completed_rooms.has(100):
+			completed_rooms.append(100)
+		_save_progress()
+		player.velocity = Vector3.ZERO
+		player.set_physics_process(false)
+		message_label.text = "اكتملت الغرف المئة!\nلقد أنهيت NWA • 100 ROOMS"
 		return
 
 	if exit_door_opening:
