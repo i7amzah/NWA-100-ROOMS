@@ -790,6 +790,8 @@ func _create_room_one() -> void:
 	room_one_clock_checked = false
 	room_one_drawer_one_open = false
 	room_one_paper_inspected = false
+	room_one_code_solved = false
+	room_one_code_input = ""
 	room_one_drawer_two_open = false
 	room_one_final_key_found = false
 	room_one_cabinet_open = false
