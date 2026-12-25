@@ -61,6 +61,8 @@ var game_paused: bool = false
 var mouse_sensitivity_value: float = 0.0022
 var camera_fov_value: float = 75.0
 var camera_shake_value: float = 0.35
+var atmosphere_fog_value: float = 0.0045
+var room_environment: Environment
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
 var graphics_quality: int = 1
@@ -77,6 +79,7 @@ var graphics_quality_label: Label
 var sensitivity_value_label: Label
 var camera_fov_value_label: Label
 var camera_shake_value_label: Label
+var atmosphere_fog_value_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
 var exit_door_opening := false
@@ -112,6 +115,7 @@ func _load_progress() -> void:
 		mouse_sensitivity_value = 0.0022
 		camera_fov_value = 75.0
 		camera_shake_value = 0.35
+		atmosphere_fog_value = 0.0045
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
@@ -123,6 +127,7 @@ func _load_progress() -> void:
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	camera_fov_value = clampf(float(save_file.get_value("settings", "camera_fov", 75.0)), 60.0, 100.0)
 	camera_shake_value = clampf(float(save_file.get_value("settings", "camera_shake", 0.35)), 0.0, 1.0)
+	atmosphere_fog_value = clampf(float(save_file.get_value("settings", "atmosphere_fog", 0.0045)), 0.0, 0.025)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
@@ -149,6 +154,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
 	save_file.set_value("settings", "camera_fov", camera_fov_value)
 	save_file.set_value("settings", "camera_shake", camera_shake_value)
+	save_file.set_value("settings", "atmosphere_fog", atmosphere_fog_value)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
@@ -167,11 +173,15 @@ func _notification(what: int) -> void:
 func _setup_environment() -> void:
 	var world := WorldEnvironment.new()
 	var environment := Environment.new()
+	room_environment = environment
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("#090b0e")
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#aab3bf")
 	environment.ambient_light_energy = 0.35
+	environment.fog_enabled = atmosphere_fog_value > 0.0001
+	environment.fog_light_color = Color("#9aa8b8")
+	environment.fog_density = atmosphere_fog_value
 	world.environment = environment
 	add_child(world)
 
@@ -1305,6 +1315,31 @@ func _create_ui() -> void:
 	camera_shake_value_label.text = _camera_shake_description()
 	pause_content.add_child(camera_shake_value_label)
 
+	var fog_title := Label.new()
+	fog_title.text = "كثافة الضباب الجوي"
+	fog_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fog_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	fog_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(fog_title)
+
+	var fog_slider := HSlider.new()
+	fog_slider.name = "AtmosphereFogSlider"
+	fog_slider.min_value = 0.0
+	fog_slider.max_value = 0.025
+	fog_slider.step = 0.0005
+	fog_slider.value = atmosphere_fog_value
+	fog_slider.custom_minimum_size = Vector2(320, 24)
+	fog_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fog_slider.value_changed.connect(_on_atmosphere_fog_changed)
+	pause_content.add_child(fog_slider)
+
+	atmosphere_fog_value_label = Label.new()
+	atmosphere_fog_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	atmosphere_fog_value_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	atmosphere_fog_value_label.add_theme_font_size_override("font_size", 13)
+	atmosphere_fog_value_label.text = _atmosphere_fog_description()
+	pause_content.add_child(atmosphere_fog_value_label)
+
 	var volume_title := Label.new()
 	volume_title.text = "مستوى الصوت العام"
 	volume_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1539,6 +1574,24 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _atmosphere_fog_description() -> String:
+	if atmosphere_fog_value <= 0.0001:
+		return "الضباب: متوقف"
+	return "كثافة الضباب: %.3f" % atmosphere_fog_value
+
+func _on_atmosphere_fog_changed(value: float) -> void:
+	atmosphere_fog_value = clampf(value, 0.0, 0.025)
+	_apply_atmosphere_fog()
+	if is_instance_valid(atmosphere_fog_value_label):
+		atmosphere_fog_value_label.text = _atmosphere_fog_description()
+	_save_progress()
+
+func _apply_atmosphere_fog() -> void:
+	if not is_instance_valid(room_environment):
+		return
+	room_environment.fog_enabled = atmosphere_fog_value > 0.0001
+	room_environment.fog_density = atmosphere_fog_value
 
 func _camera_shake_description() -> String:
 	if camera_shake_value <= 0.01:
