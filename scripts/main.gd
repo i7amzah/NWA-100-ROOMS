@@ -1884,11 +1884,11 @@ func _apply_display_mode() -> void:
 func _graphics_quality_description() -> String:
 	match graphics_quality:
 		0:
-			return "إعداد اقتصادي للأجهزة الأضعف"
+			return "إيقاف الظلال لتقليل استهلاك الجهاز"
 		1:
-			return "توازن بين الأداء والمظهر"
+			return "ظلال ناعمة ومتوازنة مع أداء مستقر"
 		_:
-			return "ظلال أوضح مع استهلاك أعلى قليلاً"
+			return "ظلال أكثر وضوحاً وتفاصيل أدق عند ملامسة الأسطح"
 
 func _on_graphics_quality_selected(index: int) -> void:
 	graphics_quality = clampi(index, 0, 2)
@@ -1904,12 +1904,15 @@ func _apply_graphics_quality() -> void:
 	if graphics_quality == 0:
 		main_directional_light.shadow_blur = 0.0
 		main_directional_light.shadow_bias = 0.06
+		main_directional_light.shadow_normal_bias = 1.0
 	elif graphics_quality == 1:
 		main_directional_light.shadow_blur = 0.35
 		main_directional_light.shadow_bias = 0.045
+		main_directional_light.shadow_normal_bias = 0.85
 	else:
 		main_directional_light.shadow_blur = 0.12
 		main_directional_light.shadow_bias = 0.03
+		main_directional_light.shadow_normal_bias = 0.7
 
 func _on_master_volume_changed(value: float) -> void:
 	audio_volume_value = clampf(value, 0.0, 1.0)
