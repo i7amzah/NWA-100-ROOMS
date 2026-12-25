@@ -348,7 +348,7 @@ func _create_ui() -> void:
 	layer.add_child(panel)
 
 	room_label = Label.new()
-	room_label.text = "NWA  •  ROOM  01 / 100"
+	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	room_label.add_theme_color_override("font_color", Color("#f0f2f5"))
 	room_label.add_theme_font_size_override("font_size", 19)
 	panel.add_child(room_label)
