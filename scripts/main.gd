@@ -62,6 +62,8 @@ var mouse_sensitivity_value: float = 0.0022
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
 var graphics_quality: int = 1
+var resolution_index: int = 0
+var resolution_label: Label
 var main_directional_light: DirectionalLight3D
 var graphics_quality_label: Label
 var sensitivity_value_label: Label
@@ -77,6 +79,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
 	AudioServer.set_bus_volume_linear(0, 0.0 if audio_muted else audio_volume_value)
+	_apply_display_resolution()
 	_setup_environment()
 	_build_room()
 	_create_player()
@@ -99,11 +102,13 @@ func _load_progress() -> void:
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
+		resolution_index = 0
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
+	resolution_index = clampi(int(save_file.get_value("settings", "resolution_index", 0)), 0, 2)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -124,6 +129,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
+	save_file.set_value("settings", "resolution_index", resolution_index)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -1164,7 +1170,7 @@ func _create_ui() -> void:
 	pause_overlay.add_child(pause_center)
 
 	var pause_panel := PanelContainer.new()
-	pause_panel.custom_minimum_size = Vector2(440, 500)
+	pause_panel.custom_minimum_size = Vector2(440, 560)
 	var pause_style := StyleBoxFlat.new()
 	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
 	pause_style.border_color = Color("#737d89")
@@ -1264,6 +1270,31 @@ func _create_ui() -> void:
 	graphics_quality_label.text = _graphics_quality_description()
 	pause_content.add_child(graphics_quality_label)
 
+	var resolution_title := Label.new()
+	resolution_title.text = "دقة العرض"
+	resolution_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	resolution_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	resolution_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(resolution_title)
+
+	var resolution_option := OptionButton.new()
+	resolution_option.name = "ResolutionOption"
+	resolution_option.add_item("1280 × 720", 0)
+	resolution_option.add_item("1600 × 900", 1)
+	resolution_option.add_item("1920 × 1080", 2)
+	resolution_option.select(resolution_index)
+	resolution_option.custom_minimum_size = Vector2(320, 36)
+	resolution_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resolution_option.item_selected.connect(_on_resolution_selected)
+	pause_content.add_child(resolution_option)
+
+	resolution_label = Label.new()
+	resolution_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	resolution_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	resolution_label.add_theme_font_size_override("font_size", 12)
+	resolution_label.text = _resolution_description()
+	pause_content.add_child(resolution_label)
+
 	audio_mute_button = Button.new()
 	audio_mute_button.name = "AudioMuteButton"
 	audio_mute_button.custom_minimum_size = Vector2(0, 38)
@@ -1359,6 +1390,38 @@ func _on_mouse_sensitivity_changed(value: float) -> void:
 		player.set("mouse_sensitivity", mouse_sensitivity_value)
 	if is_instance_valid(sensitivity_value_label):
 		sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
+	_save_progress()
+
+func _get_selected_resolution() -> Vector2i:
+	match resolution_index:
+		1:
+			return Vector2i(1600, 900)
+		2:
+			return Vector2i(1920, 1080)
+		_:
+			return Vector2i(1280, 720)
+
+func _resolution_description() -> String:
+	var selected := _get_selected_resolution()
+	return "حجم النافذة: %d × %d" % [selected.x, selected.y]
+
+func _apply_display_resolution() -> void:
+	var target_size := _get_selected_resolution()
+	var screen_size := DisplayServer.screen_get_size()
+	var safe_size := Vector2i(maxi(800, screen_size.x - 80), maxi(600, screen_size.y - 120))
+	target_size.x = mini(target_size.x, safe_size.x)
+	target_size.y = mini(target_size.y, safe_size.y)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(target_size)
+	var screen := DisplayServer.window_get_current_screen()
+	var centered_position := DisplayServer.screen_get_position(screen) + (screen_size - target_size) / 2
+	DisplayServer.window_set_position(centered_position)
+
+func _on_resolution_selected(index: int) -> void:
+	resolution_index = clampi(index, 0, 2)
+	_apply_display_resolution()
+	if is_instance_valid(resolution_label):
+		resolution_label.text = _resolution_description()
 	_save_progress()
 
 func _graphics_quality_description() -> String:
