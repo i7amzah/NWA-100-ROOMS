@@ -2664,6 +2664,7 @@ func _try_open_door() -> void:
 
 	if not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
 		has_keycard = true
+		_save_progress()
 		if is_instance_valid(keycard_visual):
 			keycard_visual.visible = false
 		card_status_label.text = "بطاقة الدخول: تم الحصول عليها"
