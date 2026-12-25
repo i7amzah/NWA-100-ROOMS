@@ -53,6 +53,8 @@ var room_one_final_key_light: OmniLight3D
 var room_one_token_tween: Tween
 var room_one_key_tween: Tween
 var exit_door_tween: Tween
+var exit_frame_dust_audio_stream: AudioStreamWAV
+var exit_door_audio_stream: AudioStreamWAV
 var exit_door_sequence_started: bool = false
 var room_transition_in_progress: bool = false
 var game_completed: bool = false
@@ -2757,28 +2759,29 @@ func _play_exit_frame_dust_sound() -> void:
 	if not is_instance_valid(room_root):
 		return
 	# A very soft airy scrape accompanies the dust; kept separate from the main hinge sound.
-	var sample_rate := 22050
-	var duration := 0.62
-	var sample_count := int(sample_rate * duration)
-	var pcm := PackedByteArray()
-	pcm.resize(sample_count * 2)
-	for i in range(sample_count):
-		var t := float(i) / float(sample_rate)
-		var envelope := exp(-t * 5.8) * clamp(t / 0.035, 0.0, 1.0)
-		var airy_noise := sin(TAU * 317.0 * t) * 0.42
-		airy_noise += sin(TAU * 487.0 * t + 0.7) * 0.31
-		airy_noise += sin(TAU * 733.0 * t + 1.4) * 0.19
-		airy_noise += sin(TAU * 109.0 * t) * 0.08
-		var value := int(clamp(airy_noise * envelope * 0.055, -1.0, 1.0) * 32767.0)
-		pcm.encode_s16(i * 2, value)
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = sample_rate
-	stream.stereo = false
-	stream.data = pcm
+	if not is_instance_valid(exit_frame_dust_audio_stream):
+		var sample_rate := 22050
+		var duration := 0.62
+		var sample_count := int(sample_rate * duration)
+		var pcm := PackedByteArray()
+		pcm.resize(sample_count * 2)
+		for i in range(sample_count):
+			var t := float(i) / float(sample_rate)
+			var envelope := exp(-t * 5.8) * clamp(t / 0.035, 0.0, 1.0)
+			var airy_noise := sin(TAU * 317.0 * t) * 0.42
+			airy_noise += sin(TAU * 487.0 * t + 0.7) * 0.31
+			airy_noise += sin(TAU * 733.0 * t + 1.4) * 0.19
+			airy_noise += sin(TAU * 109.0 * t) * 0.08
+			var value := int(clamp(airy_noise * envelope * 0.055, -1.0, 1.0) * 32767.0)
+			pcm.encode_s16(i * 2, value)
+		exit_frame_dust_audio_stream = AudioStreamWAV.new()
+		exit_frame_dust_audio_stream.format = AudioStreamWAV.FORMAT_16_BITS
+		exit_frame_dust_audio_stream.mix_rate = sample_rate
+		exit_frame_dust_audio_stream.stereo = false
+		exit_frame_dust_audio_stream.data = pcm
 	var audio := AudioStreamPlayer3D.new()
 	audio.name = "ExitFrameDustSoftScrape"
-	audio.stream = stream
+	audio.stream = exit_frame_dust_audio_stream
 	audio.position = Vector3(0.0, 1.25, -8.7)
 	audio.unit_size = 3.0
 	audio.max_distance = 12.0
@@ -2791,42 +2794,43 @@ func _play_exit_frame_dust_sound() -> void:
 func _play_exit_door_sound() -> void:
 	if not is_instance_valid(room_root):
 		return
-	var sample_rate := 22050
-	var duration := 1.45
-	var sample_count := int(sample_rate * duration)
-	var pcm := PackedByteArray()
-	pcm.resize(sample_count * 2)
-	for i in range(sample_count):
-		var t := float(i) / float(sample_rate)
-		var progress := t / 1.23
-		var latch_envelope := exp(-t * 38.0)
-		var latch := sin(TAU * 920.0 * t) * latch_envelope * 0.18
-		var creak_start := maxf(0.0, t - 0.08)
-		var creak_envelope := 0.0
-		if t >= 0.08:
-			creak_envelope = pow(sin(PI * clamp((t - 0.08) / 1.15, 0.0, 1.0)), 0.7)
-		var scrape_frequency := 82.0 + 19.0 * sin(TAU * 1.7 * progress)
-		var scrape := sin(TAU * scrape_frequency * creak_start)
-		scrape += sin(TAU * scrape_frequency * 1.63 * creak_start) * 0.38
-		scrape += sin(TAU * 214.0 * creak_start) * 0.12
-		var noise := sin(TAU * 1371.0 * t) * sin(TAU * 37.0 * t) * 0.035
-		# A restrained wooden-metallic knock lands as the door settles at its final angle.
-		var impact := 0.0
-		if t >= 1.20:
-			var impact_time := t - 1.20
-			var impact_envelope := exp(-impact_time * 34.0)
-			impact = (sin(TAU * 92.0 * impact_time) * 0.20 + sin(TAU * 184.0 * impact_time) * 0.07) * impact_envelope
-			impact += sin(TAU * 1180.0 * impact_time) * exp(-impact_time * 95.0) * 0.035
-		var value := int(clamp(latch + scrape * creak_envelope * 0.19 + noise * creak_envelope + impact, -1.0, 1.0) * 32767.0)
-		pcm.encode_s16(i * 2, value)
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = sample_rate
-	stream.stereo = false
-	stream.data = pcm
+	if not is_instance_valid(exit_door_audio_stream):
+		var sample_rate := 22050
+		var duration := 1.45
+		var sample_count := int(sample_rate * duration)
+		var pcm := PackedByteArray()
+		pcm.resize(sample_count * 2)
+		for i in range(sample_count):
+			var t := float(i) / float(sample_rate)
+			var progress := t / 1.23
+			var latch_envelope := exp(-t * 38.0)
+			var latch := sin(TAU * 920.0 * t) * latch_envelope * 0.18
+			var creak_start := maxf(0.0, t - 0.08)
+			var creak_envelope := 0.0
+			if t >= 0.08:
+				creak_envelope = pow(sin(PI * clamp((t - 0.08) / 1.15, 0.0, 1.0)), 0.7)
+			var scrape_frequency := 82.0 + 19.0 * sin(TAU * 1.7 * progress)
+			var scrape := sin(TAU * scrape_frequency * creak_start)
+			scrape += sin(TAU * scrape_frequency * 1.63 * creak_start) * 0.38
+			scrape += sin(TAU * 214.0 * creak_start) * 0.12
+			var noise := sin(TAU * 1371.0 * t) * sin(TAU * 37.0 * t) * 0.035
+			# A restrained wooden-metallic knock lands as the door settles at its final angle.
+			var impact := 0.0
+			if t >= 1.20:
+				var impact_time := t - 1.20
+				var impact_envelope := exp(-impact_time * 34.0)
+				impact = (sin(TAU * 92.0 * impact_time) * 0.20 + sin(TAU * 184.0 * impact_time) * 0.07) * impact_envelope
+				impact += sin(TAU * 1180.0 * impact_time) * exp(-impact_time * 95.0) * 0.035
+			var value := int(clamp(latch + scrape * creak_envelope * 0.19 + noise * creak_envelope + impact, -1.0, 1.0) * 32767.0)
+			pcm.encode_s16(i * 2, value)
+		exit_door_audio_stream = AudioStreamWAV.new()
+		exit_door_audio_stream.format = AudioStreamWAV.FORMAT_16_BITS
+		exit_door_audio_stream.mix_rate = sample_rate
+		exit_door_audio_stream.stereo = false
+		exit_door_audio_stream.data = pcm
 	var audio := AudioStreamPlayer3D.new()
 	audio.name = "ExitDoorHingeCreak"
-	audio.stream = stream
+	audio.stream = exit_door_audio_stream
 	audio.position = Vector3(-2.0, 1.9, -9)
 	audio.unit_size = 4.0
 	audio.max_distance = 18.0
