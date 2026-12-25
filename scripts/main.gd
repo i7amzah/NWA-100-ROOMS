@@ -63,6 +63,10 @@ var exit_door_sequence_started: bool = false
 var room_transition_in_progress: bool = false
 var game_completed: bool = false
 var completion_overlay: Control
+var completion_time_label: Label
+var elapsed_play_seconds: float = 0.0
+var completion_time_seconds: float = 0.0
+var playtime_autosave_seconds: float = 0.0
 var pause_overlay: Control
 var game_paused: bool = false
 var mouse_sensitivity_value: float = 0.0022
@@ -156,6 +160,8 @@ func _load_progress() -> void:
 	display_mode_index = clampi(int(save_file.get_value("settings", "display_mode_index", 0)), 0, 1)
 	fps_limit_index = clampi(int(save_file.get_value("settings", "fps_limit_index", 1)), 0, 5)
 	effects_quality = clampi(int(save_file.get_value("settings", "effects_quality", 1)), 0, 2)
+	elapsed_play_seconds = maxf(0.0, float(save_file.get_value("progress", "elapsed_play_seconds", 0.0)))
+	completion_time_seconds = maxf(0.0, float(save_file.get_value("progress", "completion_time_seconds", 0.0)))
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -314,6 +320,8 @@ func _save_progress() -> void:
 	for completed_room in completed_rooms:
 		completed_text.append(str(completed_room))
 	save_file.set_value("progress", "current_room", room_number)
+	save_file.set_value("progress", "elapsed_play_seconds", elapsed_play_seconds)
+	save_file.set_value("progress", "completion_time_seconds", completion_time_seconds)
 	if not room_transition_in_progress and not exit_door_opening:
 		room_states[str(room_number)] = _capture_current_room_state()
 	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
@@ -1466,6 +1474,12 @@ func _create_ui() -> void:
 	completion_progress.add_theme_font_size_override("font_size", 16)
 	completion_content.add_child(completion_progress)
 
+	completion_time_label = Label.new()
+	completion_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_time_label.add_theme_color_override("font_color", Color("#d5dce5"))
+	completion_time_label.add_theme_font_size_override("font_size", 17)
+	completion_content.add_child(completion_time_label)
+
 	var completion_exit_button := Button.new()
 	completion_exit_button.text = "إنهاء اللعبة"
 	completion_exit_button.custom_minimum_size = Vector2(0, 44)
@@ -2229,7 +2243,16 @@ func _resume_game() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+func _format_play_time(total_seconds: float) -> String:
+	var whole_seconds := maxi(0, int(floor(total_seconds)))
+	var hours := whole_seconds / 3600
+	var minutes := (whole_seconds % 3600) / 60
+	var seconds := whole_seconds % 60
+	return "%02d:%02d:%02d" % [hours, minutes, seconds]
+
 func _show_completion_screen() -> void:
+	if is_instance_valid(completion_time_label):
+		completion_time_label.text = "وقت إكمال اللعبة: %s" % _format_play_time(completion_time_seconds)
 	if is_instance_valid(completion_overlay):
 		completion_overlay.visible = true
 	if is_instance_valid(message_label):
@@ -2288,6 +2311,12 @@ func _play_room_one_key_sound(is_collecting: bool) -> void:
 	sound_player.play()
 
 func _process(_delta: float) -> void:
+	if not game_paused and not game_completed:
+		elapsed_play_seconds += _delta
+		playtime_autosave_seconds += _delta
+		if playtime_autosave_seconds >= 10.0:
+			playtime_autosave_seconds = 0.0
+			_save_progress()
 	if get_tree().paused or room_transition_in_progress:
 		return
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
@@ -2774,6 +2803,7 @@ func _try_open_door() -> void:
 		if game_completed:
 			return
 		game_completed = true
+		completion_time_seconds = elapsed_play_seconds
 		if not completed_rooms.has(100):
 			completed_rooms.append(100)
 		_save_progress()
