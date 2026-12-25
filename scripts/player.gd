@@ -70,6 +70,8 @@ func _physics_process(delta: float) -> void:
 		input_z += 1.0
 
 	var wants_to_crouch := Input.is_key_pressed(KEY_CTRL)
+	# Remove the previous frame's bob before calculating the new camera height.
+	var previous_camera_bob_offset := camera_bob_offset
 	var current_capsule_height := (body_collision.shape as CapsuleShape3D).height
 	if wants_to_crouch:
 		is_crouching = true
@@ -83,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	if body_collision.shape is CapsuleShape3D:
 		(body_collision.shape as CapsuleShape3D).height = move_toward((body_collision.shape as CapsuleShape3D).height, target_height, 4.5 * delta)
 	body_collision.position.y = (body_collision.shape as CapsuleShape3D).height * 0.5
-	camera.position.y = move_toward(camera.position.y - camera_bob_offset.y, target_camera_height, 5.0 * delta)
+	camera.position.y = move_toward(camera.position.y - previous_camera_bob_offset.y, target_camera_height, 5.0 * delta)
 
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 	var movement_amount := clampf(horizontal_speed / (move_speed * sprint_multiplier), 0.0, 1.0)
