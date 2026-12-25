@@ -64,7 +64,9 @@ var audio_muted: bool = false
 var graphics_quality: int = 1
 var resolution_index: int = 0
 var display_mode_index: int = 0
+var fps_limit_index: int = 1
 var resolution_label: Label
+var fps_limit_label: Label
 var display_mode_label: Label
 var main_directional_light: DirectionalLight3D
 var graphics_quality_label: Label
@@ -82,6 +84,7 @@ func _ready() -> void:
 	_load_progress()
 	AudioServer.set_bus_volume_linear(0, 0.0 if audio_muted else audio_volume_value)
 	_apply_display_mode()
+	_apply_fps_limit()
 	_setup_environment()
 	_build_room()
 	_create_player()
@@ -106,6 +109,7 @@ func _load_progress() -> void:
 		graphics_quality = 1
 		resolution_index = 0
 		display_mode_index = 0
+		fps_limit_index = 1
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
@@ -113,6 +117,7 @@ func _load_progress() -> void:
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
 	resolution_index = clampi(int(save_file.get_value("settings", "resolution_index", 0)), 0, 2)
 	display_mode_index = clampi(int(save_file.get_value("settings", "display_mode_index", 0)), 0, 1)
+	fps_limit_index = clampi(int(save_file.get_value("settings", "fps_limit_index", 1)), 0, 5)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -135,6 +140,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
 	save_file.set_value("settings", "resolution_index", resolution_index)
 	save_file.set_value("settings", "display_mode_index", display_mode_index)
+	save_file.set_value("settings", "fps_limit_index", fps_limit_index)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -1175,7 +1181,7 @@ func _create_ui() -> void:
 	pause_overlay.add_child(pause_center)
 
 	var pause_panel := PanelContainer.new()
-	pause_panel.custom_minimum_size = Vector2(440, 560)
+	pause_panel.custom_minimum_size = Vector2(440, 620)
 	var pause_style := StyleBoxFlat.new()
 	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
 	pause_style.border_color = Color("#737d89")
@@ -1324,6 +1330,34 @@ func _create_ui() -> void:
 	display_mode_label.text = _display_mode_description()
 	pause_content.add_child(display_mode_label)
 
+	var fps_title := Label.new()
+	fps_title.text = "حدّ معدل الإطارات (FPS)"
+	fps_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fps_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	fps_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(fps_title)
+
+	var fps_option := OptionButton.new()
+	fps_option.name = "FPSLimitOption"
+	fps_option.add_item("30 FPS", 0)
+	fps_option.add_item("60 FPS", 1)
+	fps_option.add_item("90 FPS", 2)
+	fps_option.add_item("120 FPS", 3)
+	fps_option.add_item("144 FPS", 4)
+	fps_option.add_item("بدون حدّ", 5)
+	fps_option.select(fps_limit_index)
+	fps_option.custom_minimum_size = Vector2(320, 36)
+	fps_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fps_option.item_selected.connect(_on_fps_limit_selected)
+	pause_content.add_child(fps_option)
+
+	fps_limit_label = Label.new()
+	fps_limit_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fps_limit_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	fps_limit_label.add_theme_font_size_override("font_size", 12)
+	fps_limit_label.text = _fps_limit_description()
+	pause_content.add_child(fps_limit_label)
+
 	audio_mute_button = Button.new()
 	audio_mute_button.name = "AudioMuteButton"
 	audio_mute_button.custom_minimum_size = Vector2(0, 38)
@@ -1466,6 +1500,29 @@ func _on_display_mode_selected(index: int) -> void:
 	if is_instance_valid(resolution_label):
 		resolution_label.text = _resolution_description()
 	_save_progress()
+
+func _fps_limit_value() -> int:
+	match fps_limit_index:
+		0: return 30
+		1: return 60
+		2: return 90
+		3: return 120
+		4: return 144
+		_: return 0
+
+func _fps_limit_description() -> String:
+	var limit := _fps_limit_value()
+	return "معدل الإطارات: بدون حدّ" if limit == 0 else "الحد الأقصى: %d إطار/ثانية" % limit
+
+func _on_fps_limit_selected(index: int) -> void:
+	fps_limit_index = clampi(index, 0, 5)
+	_apply_fps_limit()
+	if is_instance_valid(fps_limit_label):
+		fps_limit_label.text = _fps_limit_description()
+	_save_progress()
+
+func _apply_fps_limit() -> void:
+	Engine.max_fps = _fps_limit_value()
 
 func _apply_display_mode() -> void:
 	if display_mode_index == 1:
