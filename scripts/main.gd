@@ -1012,6 +1012,18 @@ func _create_sequence_puzzle() -> void:
 	sequence_progress = 0
 	if room_number % 10 != 0:
 		return
+
+	# Give each sequence room its own repeatable order.
+	var order_rng := RandomNumberGenerator.new()
+	order_rng.seed = int(room_number * 7919 + 104729)
+	var generated_order: Array[int] = [1, 2, 3, 4]
+	for order_index in range(generated_order.size() - 1, 0, -1):
+		var swap_index := order_rng.randi_range(0, order_index)
+		var held_value := generated_order[order_index]
+		generated_order[order_index] = generated_order[swap_index]
+		generated_order[swap_index] = held_value
+	sequence_order = generated_order
+
 	var spots := [Vector3(-3.0, 0.18, 1.0), Vector3(-1.0, 0.18, 1.0), Vector3(1.0, 0.18, 1.0), Vector3(3.0, 0.18, 1.0)]
 	for i in range(spots.size()):
 		var spot: Vector3 = spots[i]
@@ -1037,7 +1049,10 @@ func _create_sequence_puzzle() -> void:
 		room_root.add_child(number_label)
 	var clue := Label3D.new()
 	clue.name = "SequenceClue"
-	clue.text = "ORDER: 2  -  4  -  1  -  3"
+	var order_parts := PackedStringArray()
+	for order_value in sequence_order:
+		order_parts.append(str(order_value))
+	clue.text = "ORDER: " + "  -  ".join(order_parts)
 	clue.position = Vector3(0.0, 2.6, 2.8)
 	clue.font_size = 38
 	clue.pixel_size = 0.01
