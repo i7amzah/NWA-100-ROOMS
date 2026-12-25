@@ -49,6 +49,7 @@ var room_one_cabinet_door: MeshInstance3D
 var room_one_cabinet_hinge: Node3D
 var room_one_cabinet_door_tween: Tween
 var room_one_cabinet_light: OmniLight3D
+var room_one_final_key_light: OmniLight3D
 var room_one_token_tween: Tween
 var room_one_key_tween: Tween
 var exit_door_tween: Tween
@@ -884,6 +885,15 @@ func _create_room_one() -> void:
 	final_key_visual.scale = Vector3(0.12, 0.12, 0.12)
 	final_key_visual.visible = false
 	room_root.add_child(final_key_visual)
+	room_one_final_key_light = OmniLight3D.new()
+	room_one_final_key_light.name = "RoomOne_FinalKeyHighlight"
+	room_one_final_key_light.position = Vector3(-2.0, 0.92, -0.48)
+	room_one_final_key_light.light_color = Color("#dce6f2")
+	room_one_final_key_light.light_energy = 0.0
+	room_one_final_key_light.omni_range = 1.6
+	room_one_final_key_light.omni_attenuation = 1.5
+	room_one_final_key_light.shadow_enabled = false
+	room_root.add_child(room_one_final_key_light)
 	var final_key_metal := StandardMaterial3D.new()
 	final_key_metal.albedo_color = Color("#cbd3df")
 	final_key_metal.metallic = 0.92
@@ -2212,6 +2222,12 @@ func _interact_room_one(target_name: String = "") -> void:
 					key_visual.position = key_rest_position + Vector3(0, -0.14, 0)
 					key_visual.scale = Vector3(0.12, 0.12, 0.12)
 					key_visual.visible = true
+					if is_instance_valid(room_one_final_key_light):
+						room_one_final_key_light.light_energy = 0.0
+						var key_light_tween := create_tween()
+						key_light_tween.set_trans(Tween.TRANS_SINE)
+						key_light_tween.set_ease(Tween.EASE_OUT)
+						key_light_tween.tween_property(room_one_final_key_light, "light_energy", 0.85, 0.55)
 					var key_zone := room_root.get_node_or_null("FinalKeyInteraction") as Area3D
 					if is_instance_valid(key_zone):
 						key_zone.monitorable = true
@@ -2241,6 +2257,10 @@ func _interact_room_one(target_name: String = "") -> void:
 				room_one_key_tween.tween_property(key_visual, "scale", Vector3.ZERO, 0.3)
 				room_one_key_tween.tween_property(key_visual, "position", key_visual.position + Vector3(0, 0.22, 0), 0.3)
 				room_one_key_tween.chain().tween_callback(func(): key_visual.visible = false)
+			if is_instance_valid(room_one_final_key_light):
+				var key_light_fade := create_tween()
+				key_light_fade.set_trans(Tween.TRANS_SINE)
+				key_light_fade.tween_property(room_one_final_key_light, "light_energy", 0.0, 0.3)
 			card_status_label.text = "مفتاح الخروج: تم الحصول عليه"
 			card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
 			message_label.text = "حصلت على مفتاح الخروج. اتجه إلى الباب واضغط E."
