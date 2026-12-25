@@ -321,6 +321,40 @@ func _create_room_one() -> void:
 		hinge_plate.position = Vector3(0.09, plate_y, 0.052)
 		hinge_plate.material_override = cabinet_hinge_mat
 		room_one_cabinet_door.add_child(hinge_plate)
+
+	# Brushed-silver handle and backplate on the outer edge of the door.
+	var cabinet_handle_plate := MeshInstance3D.new()
+	cabinet_handle_plate.name = "CabinetHandleBackplate"
+	var handle_plate_mesh := BoxMesh.new()
+	handle_plate_mesh.size = Vector3(0.2, 0.48, 0.035)
+	cabinet_handle_plate.mesh = handle_plate_mesh
+	cabinet_handle_plate.position = Vector3(1.22, 0.0, 0.075)
+	cabinet_handle_plate.material_override = cabinet_hinge_mat
+	room_one_cabinet_door.add_child(cabinet_handle_plate)
+
+	for handle_mount_y in [-0.14, 0.14]:
+		var handle_mount := MeshInstance3D.new()
+		handle_mount.name = "CabinetHandleMount"
+		var mount_mesh := CylinderMesh.new()
+		mount_mesh.top_radius = 0.04
+		mount_mesh.bottom_radius = 0.04
+		mount_mesh.height = 0.07
+		handle_mount.mesh = mount_mesh
+		handle_mount.rotation_degrees.x = 90.0
+		handle_mount.position = Vector3(1.22, handle_mount_y, 0.13)
+		handle_mount.material_override = cabinet_hinge_mat
+		room_one_cabinet_door.add_child(handle_mount)
+
+	var cabinet_handle_bar := MeshInstance3D.new()
+	cabinet_handle_bar.name = "CabinetHandleBar"
+	var handle_bar_mesh := CylinderMesh.new()
+	handle_bar_mesh.top_radius = 0.025
+	handle_bar_mesh.bottom_radius = 0.025
+	handle_bar_mesh.height = 0.28
+	cabinet_handle_bar.mesh = handle_bar_mesh
+	cabinet_handle_bar.position = Vector3(1.22, 0.0, 0.19)
+	cabinet_handle_bar.material_override = cabinet_hinge_mat
+	room_one_cabinet_door.add_child(cabinet_handle_bar)
 	_add_block("CabinetShelfOne", Vector3(3.55, 0.72, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
