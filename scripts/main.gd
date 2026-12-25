@@ -1891,7 +1891,7 @@ func _interact_room_one(target_name: String = "") -> void:
 				var zoom_tween := create_tween()
 				zoom_tween.tween_property(camera, "fov", 38.0, 0.35)
 				zoom_tween.tween_interval(1.8)
-				zoom_tween.tween_property(camera, "fov", 75.0, 0.45)
+				zoom_tween.tween_property(camera, "fov", camera_fov_value, 0.45)
 			message_label.text = "قرّبت الورقة وفحصت طيّاتها. لاحظت أن الساعة والإطار قد يكملان الدليل."
 		elif room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_drawer_two_open:
 			if not room_one_code_solved:
