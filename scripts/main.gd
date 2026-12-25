@@ -1574,25 +1574,32 @@ func _play_exit_door_sound() -> void:
 	if not is_instance_valid(room_root):
 		return
 	var sample_rate := 22050
-	var duration := 1.05
+	var duration := 1.45
 	var sample_count := int(sample_rate * duration)
 	var pcm := PackedByteArray()
 	pcm.resize(sample_count * 2)
 	for i in range(sample_count):
 		var t := float(i) / float(sample_rate)
-		var progress := t / duration
+		var progress := t / 1.23
 		var latch_envelope := exp(-t * 38.0)
 		var latch := sin(TAU * 920.0 * t) * latch_envelope * 0.18
 		var creak_start := maxf(0.0, t - 0.08)
 		var creak_envelope := 0.0
 		if t >= 0.08:
-			creak_envelope = pow(sin(PI * clamp((t - 0.08) / 0.97, 0.0, 1.0)), 0.7)
+			creak_envelope = pow(sin(PI * clamp((t - 0.08) / 1.15, 0.0, 1.0)), 0.7)
 		var scrape_frequency := 82.0 + 19.0 * sin(TAU * 1.7 * progress)
 		var scrape := sin(TAU * scrape_frequency * creak_start)
 		scrape += sin(TAU * scrape_frequency * 1.63 * creak_start) * 0.38
 		scrape += sin(TAU * 214.0 * creak_start) * 0.12
 		var noise := sin(TAU * 1371.0 * t) * sin(TAU * 37.0 * t) * 0.035
-		var value := int(clamp(latch + scrape * creak_envelope * 0.19 + noise * creak_envelope, -1.0, 1.0) * 32767.0)
+		# A restrained wooden-metallic knock lands as the door settles at its final angle.
+		var impact := 0.0
+		if t >= 1.20:
+			var impact_time := t - 1.20
+			var impact_envelope := exp(-impact_time * 34.0)
+			impact = (sin(TAU * 92.0 * impact_time) * 0.20 + sin(TAU * 184.0 * impact_time) * 0.07) * impact_envelope
+			impact += sin(TAU * 1180.0 * impact_time) * exp(-impact_time * 95.0) * 0.035
+		var value := int(clamp(latch + scrape * creak_envelope * 0.19 + noise * creak_envelope + impact, -1.0, 1.0) * 32767.0)
 		pcm.encode_s16(i * 2, value)
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
