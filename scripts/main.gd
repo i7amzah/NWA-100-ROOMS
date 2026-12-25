@@ -1862,11 +1862,11 @@ func _apply_fps_limit() -> void:
 func _effects_quality_description() -> String:
 	match effects_quality:
 		0:
-			return "تقليل الجزيئات لتخفيف الحمل على الجهاز"
+			return "إيقاف الغبار لتخفيف الحمل على الجهاز"
 		1:
-			return "تأثيرات متوازنة أثناء التفاعل"
+			return "كمية متوازنة من الغبار مع حركة هادئة"
 		_:
-			return "كثافة كاملة لتأثيرات الغبار والحركة"
+			return "غبار أكثر وانتشار أوسع وظهور أطول"
 
 func _on_effects_quality_selected(index: int) -> void:
 	effects_quality = clampi(index, 0, 2)
@@ -2531,17 +2531,17 @@ func _emit_exit_frame_dust() -> void:
 	for side_x in [-1.82, 1.82]:
 		var dust := CPUParticles3D.new()
 		dust.name = "ExitFrameDust"
-		dust.amount = 8 if effects_quality == 1 else 16
-		dust.lifetime = 0.55 if effects_quality == 1 else 0.7
+		dust.amount = 10 if effects_quality == 1 else 18
+		dust.lifetime = 0.58 if effects_quality == 1 else 0.82
 		dust.one_shot = true
 		dust.explosiveness = 0.88
 		dust.direction = Vector3(0.0, 0.18, 1.0)
-		dust.spread = 38.0
+		dust.spread = 38.0 if effects_quality == 1 else 52.0
 		dust.gravity = Vector3(0.0, -0.22, 0.0)
-		dust.initial_velocity_min = 0.12
-		dust.initial_velocity_max = 0.42
-		dust.scale_amount_min = 0.45
-		dust.scale_amount_max = 1.25
+		dust.initial_velocity_min = 0.12 if effects_quality == 1 else 0.16
+		dust.initial_velocity_max = 0.42 if effects_quality == 1 else 0.58
+		dust.scale_amount_min = 0.45 if effects_quality == 1 else 0.5
+		dust.scale_amount_max = 1.25 if effects_quality == 1 else 1.5
 		dust.draw_pass_1 = dust_mesh
 		dust.position = Vector3(side_x, 1.15, -8.70)
 		room_root.add_child(dust)
