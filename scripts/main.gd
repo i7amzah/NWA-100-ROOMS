@@ -2217,7 +2217,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pause_game()
 		get_viewport().set_input_as_handled()
 		return
-	if game_paused or game_completed:
+	if game_paused or game_completed or exit_door_opening:
 		return
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -2502,6 +2502,7 @@ func _try_open_door() -> void:
 		if exit_door_opening:
 			return
 		exit_door_opening = true
+		player.set_physics_process(false)
 		message_label.text = "تم فتح قفل الباب..."
 		_animate_exit_handle()
 		return
@@ -2611,6 +2612,7 @@ func _try_open_door() -> void:
 	if exit_door_opening:
 		return
 	exit_door_opening = true
+	player.set_physics_process(false)
 	_animate_exit_handle()
 
 func _play_doorway_footsteps() -> void:
@@ -2840,6 +2842,9 @@ func _complete_room_transition() -> void:
 		return
 
 	room_transition_in_progress = true
+	# Save a safe checkpoint before the doorway handoff begins.
+	# If the game closes during the animation, it resumes in the current room.
+	_save_progress()
 	# Move the player through the opened doorway before changing rooms.
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
