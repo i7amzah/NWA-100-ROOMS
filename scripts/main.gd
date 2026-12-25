@@ -37,6 +37,9 @@ var room_one_drawer_one_open := false
 var room_one_drawer_two_open := false
 var room_one_paper_inspected := false
 var room_one_final_key_found := false
+var room_one_cabinet_open := false
+var room_one_cabinet_token_found := false
+var room_one_cabinet_door: MeshInstance3D
 
 func _ready() -> void:
 	_load_progress()
@@ -244,6 +247,17 @@ func _create_room_one() -> void:
 
 	# Storage cabinet with visible shelves and books.
 	_add_block("CabinetBody", Vector3(3.55, 1.35, -3.4), Vector3(1.55, 2.7, 0.75), Color("#343a43"))
+	room_one_cabinet_door = MeshInstance3D.new()
+	room_one_cabinet_door.name = "RoomOne_CabinetDoor"
+	var cabinet_door_mesh := BoxMesh.new()
+	cabinet_door_mesh.size = Vector3(1.45, 2.55, 0.08)
+	room_one_cabinet_door.mesh = cabinet_door_mesh
+	room_one_cabinet_door.position = Vector3(3.55, 1.35, -2.98)
+	var cabinet_door_mat := StandardMaterial3D.new()
+	cabinet_door_mat.albedo_color = Color("#626b76")
+	cabinet_door_mat.metallic = 0.3
+	room_one_cabinet_door.material_override = cabinet_door_mat
+	room_root.add_child(room_one_cabinet_door)
 	_add_block("CabinetShelfOne", Vector3(3.55, 0.72, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
@@ -328,6 +342,19 @@ func _create_room_one() -> void:
 	room_one_paper_inspected = false
 	room_one_drawer_two_open = false
 	room_one_final_key_found = false
+	room_one_cabinet_open = false
+	room_one_cabinet_token_found = false
+	var cabinet_token := Label3D.new()
+	cabinet_token.name = "RoomOne_CabinetToken"
+	cabinet_token.text = "METAL TOKEN"
+	cabinet_token.position = Vector3(3.55, 1.45, -2.65)
+	cabinet_token.font_size = 20
+	cabinet_token.pixel_size = 0.009
+	cabinet_token.modulate = Color("#e2e6ec")
+	cabinet_token.outline_size = 4
+	cabinet_token.outline_modulate = Color("#20252c")
+	cabinet_token.visible = false
+	room_root.add_child(cabinet_token)
 	var hidden_key := Label3D.new()
 	hidden_key.name = "RoomOne_FinalKey"
 	hidden_key.text = "NWA  /  KEY"
@@ -632,7 +659,7 @@ func _interact_room_one() -> void:
 				zoom_tween.tween_interval(1.8)
 				zoom_tween.tween_property(camera, "fov", 75.0, 0.45)
 			message_label.text = "قرّبت الورقة وفحصت طيّاتها. لاحظت أن الساعة والإطار قد يكملان الدليل."
-		elif room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and not room_one_drawer_two_open:
+		elif room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_drawer_two_open:
 			room_one_drawer_two_open = true
 			if is_instance_valid(room_one_drawer_two):
 				var second_tween := create_tween()
@@ -664,10 +691,27 @@ func _interact_room_one() -> void:
 			frame_tween.tween_property(frame_node, "position:z", 8.48, 0.3)
 		message_label.text = "تحققت من الإطار. تحرك قليلاً عن الجدار."
 	elif p.distance_to(Vector3(3.55, 1.3, -3.4)) < 2.5:
-		if room_one_frame_checked and room_one_clock_checked and room_one_first_drawer_open:
-			message_label.text = "الخزانة تحتوي على غرض مخفي، لكنك تحتاج لحل درج المكتب أولاً."
+		if not (room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked):
+			message_label.text = "الخزانة مقفلة. أكمل أدلة الورقة والساعة والإطار أولاً."
+		elif not room_one_cabinet_open:
+			room_one_cabinet_open = true
+			if is_instance_valid(room_one_cabinet_door):
+				var cabinet_tween := create_tween()
+				cabinet_tween.set_trans(Tween.TRANS_QUAD)
+				cabinet_tween.set_ease(Tween.EASE_OUT)
+				cabinet_tween.tween_property(room_one_cabinet_door, "rotation:y", deg_to_rad(68.0), 0.45)
+			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
+			if is_instance_valid(token):
+				token.visible = true
+			message_label.text = "انفتحت الخزانة! يوجد غرض معدني في الداخل، افحصه."
+		elif not room_one_cabinet_token_found:
+			room_one_cabinet_token_found = true
+			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
+			if is_instance_valid(token):
+				token.text = "TOKEN  /  COLLECTED"
+			message_label.text = "أخذت القطعة المعدنية. عد إلى المكتب وافحص الدرج الثاني."
 		else:
-			message_label.text = "افحص ورقة المكتب والساعة واللوحة أولاً."
+			message_label.text = "الخزانة فارغة الآن."
 	elif p.distance_to(door_body.global_position) < 4.5:
 		if room_one_final_key_found:
 			message_label.text = "تم العثور على المفتاح — يجري فتح باب الغرفة التالية."
