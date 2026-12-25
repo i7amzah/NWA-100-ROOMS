@@ -136,6 +136,37 @@ func _create_keycard() -> void:
 	_create_number_keypad()
 
 func _create_number_keypad() -> void:
+	keypad_input = ""
+	keypad_solved = false
+	keypad_visual = null
+	if room_number % 7 != 0:
+		return
+	keypad_code = str(room_number * 11 + 7)
+	keypad_visual = MeshInstance3D.new()
+	keypad_visual.name = "NumberKeypad"
+	var keypad_mesh := BoxMesh.new()
+	keypad_mesh.size = Vector3(0.55, 0.8, 0.16)
+	keypad_visual.mesh = keypad_mesh
+	keypad_visual.position = keypad_position
+	var keypad_material := StandardMaterial3D.new()
+	keypad_material.albedo_color = Color("#596574")
+	keypad_material.metallic = 0.65
+	keypad_material.emission_enabled = true
+	keypad_material.emission = Color("#34495e")
+	keypad_visual.material_override = keypad_material
+	room_root.add_child(keypad_visual)
+	var clue := Label3D.new()
+	clue.name = "KeypadClue"
+	clue.text = "CODE = ROOM x 11 + 7"
+	clue.position = Vector3(-4.7, 2.0, -5.8)
+	clue.font_size = 30
+	clue.pixel_size = 0.008
+	clue.modulate = Color("#e0e5ec")
+	clue.outline_size = 5
+	clue.outline_modulate = Color("#20252c")
+	room_root.add_child(clue)
+
+func _create_room_switches() -> void:
 	switch_positions.clear()
 	switch_visuals.clear()
 	activated_switches.clear()
