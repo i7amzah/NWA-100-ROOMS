@@ -1057,7 +1057,7 @@ func _add_block(block_name: String, block_position: Vector3, block_size: Vector3
 		mesh_instance.mesh = mesh
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
-		material.roughness = 0.72
+		_configure_surface_finish(material, block_name)
 		mesh_instance.material_override = material
 		body.add_child(mesh_instance)
 		var collision := CollisionShape3D.new()
@@ -1075,8 +1075,22 @@ func _add_block(block_name: String, block_position: Vector3, block_size: Vector3
 		mesh_instance.mesh = mesh
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
+		_configure_surface_finish(material, block_name)
 		mesh_instance.material_override = material
 		room_root.add_child(mesh_instance)
+
+func _configure_surface_finish(material: StandardMaterial3D, block_name: String) -> void:
+	# Subtle material response adds surface definition without changing room colors or geometry.
+	var surface_name := block_name.to_lower()
+	material.metallic = 0.04
+	material.roughness = 0.72
+	if surface_name.contains("floor") or surface_name.contains("wall") or surface_name.contains("ceiling"):
+		material.roughness = 0.9
+	elif surface_name.contains("desk") or surface_name.contains("drawer") or surface_name.contains("cabinet") or surface_name.contains("chair") or surface_name.contains("table"):
+		material.roughness = 0.66
+	elif surface_name.contains("metal") or surface_name.contains("trim") or surface_name.contains("hinge") or surface_name.contains("handle") or surface_name.contains("lock"):
+		material.metallic = 0.58
+		material.roughness = 0.34
 
 func _create_player() -> void:
 	player = CharacterBody3D.new()
