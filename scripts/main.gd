@@ -575,6 +575,54 @@ func _create_room_one() -> void:
 	cabinet_token.visible = false
 	room_root.add_child(cabinet_token)
 
+	# Physical brushed-silver token: a coin body with a raised inset ring.
+	var token_visual := Node3D.new()
+	token_visual.name = "RoomOne_CabinetTokenVisual"
+	token_visual.position = Vector3(3.55, 1.45, -3.02)
+	token_visual.visible = false
+	var token_body := MeshInstance3D.new()
+	token_body.name = "TokenCoinBody"
+	var token_body_mesh := CylinderMesh.new()
+	token_body_mesh.top_radius = 0.16
+	token_body_mesh.bottom_radius = 0.16
+	token_body_mesh.height = 0.035
+	token_body.mesh = token_body_mesh
+	var token_metal_mat := StandardMaterial3D.new()
+	token_metal_mat.albedo_color = Color("#c5ced8")
+	token_metal_mat.metallic = 0.9
+	token_metal_mat.roughness = 0.19
+	token_body.material_override = token_metal_mat
+	token_visual.add_child(token_body)
+
+	var token_face := MeshInstance3D.new()
+	token_face.name = "TokenInsetFace"
+	var token_face_mesh := CylinderMesh.new()
+	token_face_mesh.top_radius = 0.115
+	token_face_mesh.bottom_radius = 0.115
+	token_face_mesh.height = 0.039
+	token_face.mesh = token_face_mesh
+	token_face.position.y = 0.004
+	var token_face_mat := StandardMaterial3D.new()
+	token_face_mat.albedo_color = Color("#7f8b99")
+	token_face_mat.metallic = 0.86
+	token_face_mat.roughness = 0.24
+	token_face.material_override = token_face_mat
+	token_visual.add_child(token_face)
+
+	var token_emblem := MeshInstance3D.new()
+	token_emblem.name = "TokenCenterEmblem"
+	var token_emblem_mesh := BoxMesh.new()
+	token_emblem_mesh.size = Vector3(0.105, 0.012, 0.025)
+	token_emblem.mesh = token_emblem_mesh
+	token_emblem.position = Vector3(0.0, 0.026, 0.0)
+	var token_emblem_mat := StandardMaterial3D.new()
+	token_emblem_mat.albedo_color = Color("#e4eaf1")
+	token_emblem_mat.metallic = 0.72
+	token_emblem_mat.roughness = 0.22
+	token_emblem.material_override = token_emblem_mat
+	token_visual.add_child(token_emblem)
+	room_root.add_child(token_visual)
+
 	# Soft cool-white interior light stays off until the cabinet door opens.
 	room_one_cabinet_light = OmniLight3D.new()
 	room_one_cabinet_light.name = "RoomOne_CabinetInteriorLight"
@@ -1053,12 +1101,18 @@ func _interact_room_one(target_name: String = "") -> void:
 			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
 			if is_instance_valid(token):
 				token.visible = true
+			var token_visual := room_root.get_node_or_null("RoomOne_CabinetTokenVisual") as Node3D
+			if is_instance_valid(token_visual):
+				token_visual.visible = true
 			message_label.text = "انفتحت الخزانة! يوجد غرض معدني في الداخل، افحصه."
 		elif not room_one_cabinet_token_found:
 			room_one_cabinet_token_found = true
 			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
 			if is_instance_valid(token):
 				token.text = "TOKEN  /  COLLECTED"
+				var token_visual := room_root.get_node_or_null("RoomOne_CabinetTokenVisual") as Node3D
+				if is_instance_valid(token_visual):
+					token_visual.visible = false
 			message_label.text = "أخذت القطعة المعدنية. عد إلى المكتب وافحص الدرج الثاني."
 		else:
 			message_label.text = "الخزانة فارغة الآن."
