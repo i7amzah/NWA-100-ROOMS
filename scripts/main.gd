@@ -54,6 +54,7 @@ var exit_door_tween: Tween
 var exit_door_sequence_started: bool = false
 var room_transition_in_progress: bool = false
 var game_completed: bool = false
+var completion_overlay: Control
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -1097,6 +1098,83 @@ func _create_ui() -> void:
 	transition_fade.z_index = 100
 	layer.add_child(transition_fade)
 
+	completion_overlay = Control.new()
+	completion_overlay.name = "CompletionOverlay"
+	completion_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	completion_overlay.visible = false
+	completion_overlay.z_index = 110
+	layer.add_child(completion_overlay)
+
+	var completion_backdrop := ColorRect.new()
+	completion_backdrop.color = Color(0.008, 0.01, 0.014, 0.94)
+	completion_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion_overlay.add_child(completion_backdrop)
+
+	var completion_center := CenterContainer.new()
+	completion_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion_overlay.add_child(completion_center)
+
+	var completion_panel := PanelContainer.new()
+	completion_panel.custom_minimum_size = Vector2(520, 300)
+	var completion_style := StyleBoxFlat.new()
+	completion_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
+	completion_style.border_color = Color("#8b98a8")
+	completion_style.set_border_width_all(2)
+	completion_style.set_corner_radius_all(14)
+	completion_style.content_margin_left = 34
+	completion_style.content_margin_right = 34
+	completion_style.content_margin_top = 28
+	completion_style.content_margin_bottom = 28
+	completion_panel.add_theme_stylebox_override("panel", completion_style)
+	completion_center.add_child(completion_panel)
+
+	var completion_content := VBoxContainer.new()
+	completion_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	completion_content.add_theme_constant_override("separation", 16)
+	completion_panel.add_child(completion_content)
+
+	var completion_brand := Label.new()
+	completion_brand.text = "NWA  •  100 ROOMS"
+	completion_brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_brand.add_theme_color_override("font_color", Color("#aeb8c4"))
+	completion_brand.add_theme_font_size_override("font_size", 19)
+	completion_content.add_child(completion_brand)
+
+	var completion_title := Label.new()
+	completion_title.text = "اكتملت الغرف المئة"
+	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_title.add_theme_color_override("font_color", Color("#ffffff"))
+	completion_title.add_theme_font_size_override("font_size", 34)
+	completion_content.add_child(completion_title)
+
+	var completion_subtitle := Label.new()
+	completion_subtitle.text = "لقد أنهيت التحدي بالكامل"
+	completion_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_subtitle.add_theme_color_override("font_color", Color("#c5ced8"))
+	completion_subtitle.add_theme_font_size_override("font_size", 19)
+	completion_content.add_child(completion_subtitle)
+
+	var completion_progress := Label.new()
+	completion_progress.text = "100 / 100 ROOMS"
+	completion_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_progress.add_theme_color_override("font_color", Color("#e1e7ee"))
+	completion_progress.add_theme_font_size_override("font_size", 23)
+	completion_content.add_child(completion_progress)
+
+	var completion_footer := Label.new()
+	completion_footer.text = "تم حفظ إنجازك تلقائياً"
+	completion_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_footer.add_theme_color_override("font_color", Color("#8e9aa8"))
+	completion_footer.add_theme_font_size_override("font_size", 15)
+	completion_content.add_child(completion_footer)
+
+func _show_completion_screen() -> void:
+	if is_instance_valid(completion_overlay):
+		completion_overlay.visible = true
+	if is_instance_valid(message_label):
+		message_label.text = ""
+
 func _is_near_room_one_code_lock() -> bool:
 	if not is_instance_valid(player):
 		return false
@@ -1534,7 +1612,8 @@ func _try_open_door() -> void:
 		_save_progress()
 		player.velocity = Vector3.ZERO
 		player.set_physics_process(false)
-		message_label.text = "اكتملت الغرف المئة!\nلقد أنهيت NWA • 100 ROOMS"
+		_show_completion_screen()
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		return
 
 	if exit_door_opening:
