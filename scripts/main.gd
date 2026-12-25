@@ -572,7 +572,9 @@ func _create_ui() -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
-	if room_number == 1 and not has_keycard:
+	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved and player.global_position.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.8:
+		hint_label.text = "أدخل رمز الساعة: " + room_one_code_input + "  ثم Enter"
+	elif room_number == 1 and not has_keycard:
 		hint_label.text = "استكشف المكتب والساعة واللوحات والخزانة"
 	elif player.global_position.distance_to(door_body.global_position) < 4.5:
 		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
@@ -617,6 +619,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					message_label.text = "الرمز غير صحيح — راجع الورقة والساعة."
 				room_one_code_input = ""
+			elif event.keycode == KEY_E:
+				_interact_room_one()
 		elif event.keycode == KEY_E:
 			if room_number == 1:
 				_interact_room_one()
