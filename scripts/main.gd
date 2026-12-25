@@ -65,6 +65,7 @@ var graphics_quality: int = 1
 var resolution_index: int = 0
 var display_mode_index: int = 0
 var fps_limit_index: int = 1
+var effects_quality: int = 1
 var resolution_label: Label
 var fps_limit_label: Label
 var display_mode_label: Label
@@ -110,6 +111,7 @@ func _load_progress() -> void:
 		resolution_index = 0
 		display_mode_index = 0
 		fps_limit_index = 1
+		effects_quality = 1
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
@@ -118,6 +120,7 @@ func _load_progress() -> void:
 	resolution_index = clampi(int(save_file.get_value("settings", "resolution_index", 0)), 0, 2)
 	display_mode_index = clampi(int(save_file.get_value("settings", "display_mode_index", 0)), 0, 1)
 	fps_limit_index = clampi(int(save_file.get_value("settings", "fps_limit_index", 1)), 0, 5)
+	effects_quality = clampi(int(save_file.get_value("settings", "effects_quality", 1)), 0, 2)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -141,6 +144,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "resolution_index", resolution_index)
 	save_file.set_value("settings", "display_mode_index", display_mode_index)
 	save_file.set_value("settings", "fps_limit_index", fps_limit_index)
+	save_file.set_value("settings", "effects_quality", effects_quality)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -1358,6 +1362,32 @@ func _create_ui() -> void:
 	fps_limit_label.text = _fps_limit_description()
 	pause_content.add_child(fps_limit_label)
 
+	var effects_title := Label.new()
+	effects_title.text = "جودة المؤثرات البصرية"
+	effects_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	effects_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	effects_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(effects_title)
+
+	var effects_option := OptionButton.new()
+	effects_option.name = "EffectsQualityOption"
+	effects_option.add_item("منخفضة • مؤثرات أقل", 0)
+	effects_option.add_item("متوسطة • متوازنة", 1)
+	effects_option.add_item("عالية • مؤثرات كاملة", 2)
+	effects_option.select(effects_quality)
+	effects_option.custom_minimum_size = Vector2(320, 36)
+	effects_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	effects_option.item_selected.connect(_on_effects_quality_selected)
+	pause_content.add_child(effects_option)
+
+	var effects_quality_label := Label.new()
+	effects_quality_label.name = "EffectsQualityDescription"
+	effects_quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	effects_quality_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	effects_quality_label.add_theme_font_size_override("font_size", 12)
+	effects_quality_label.text = _effects_quality_description()
+	pause_content.add_child(effects_quality_label)
+
 	audio_mute_button = Button.new()
 	audio_mute_button.name = "AudioMuteButton"
 	audio_mute_button.custom_minimum_size = Vector2(0, 38)
@@ -1523,6 +1553,22 @@ func _on_fps_limit_selected(index: int) -> void:
 
 func _apply_fps_limit() -> void:
 	Engine.max_fps = _fps_limit_value()
+
+func _effects_quality_description() -> String:
+	match effects_quality:
+		0:
+			return "تقليل الجزيئات لتخفيف الحمل على الجهاز"
+		1:
+			return "تأثيرات متوازنة أثناء التفاعل"
+		_:
+			return "كثافة كاملة لتأثيرات الغبار والحركة"
+
+func _on_effects_quality_selected(index: int) -> void:
+	effects_quality = clampi(index, 0, 2)
+	var description := get_node_or_null("PauseOverlay/PausePanel/PauseContent/EffectsQualityDescription") as Label
+	if is_instance_valid(description):
+		description.text = _effects_quality_description()
+	_save_progress()
 
 func _apply_display_mode() -> void:
 	if display_mode_index == 1:
@@ -2164,6 +2210,8 @@ func _animate_exit_frame_settle() -> void:
 
 func _emit_exit_frame_dust() -> void:
 	_play_exit_frame_dust_sound()
+	if effects_quality == 0:
+		return
 	# Two restrained dust puffs drift out from the lower sides of the frame.
 	var dust_material := StandardMaterial3D.new()
 	dust_material.albedo_color = Color(0.72, 0.77, 0.83, 0.34)
@@ -2176,8 +2224,8 @@ func _emit_exit_frame_dust() -> void:
 	for side_x in [-1.82, 1.82]:
 		var dust := CPUParticles3D.new()
 		dust.name = "ExitFrameDust"
-		dust.amount = 16
-		dust.lifetime = 0.7
+		dust.amount = 8 if effects_quality == 1 else 16
+		dust.lifetime = 0.55 if effects_quality == 1 else 0.7
 		dust.one_shot = true
 		dust.explosiveness = 0.88
 		dust.direction = Vector3(0.0, 0.18, 1.0)
