@@ -1,0 +1,200 @@
+extends Node3D
+
+const PLAYER_SCRIPT := preload("res://scripts/player.gd")
+
+var room_number: int = 1
+var player: CharacterBody3D
+var door_body: StaticBody3D
+var room_label: Label
+var hint_label: Label
+var message_label: Label
+var room_root: Node3D
+
+func _ready() -> void:
+	_setup_environment()
+	_build_room()
+	_create_player()
+	_create_ui()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _setup_environment() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color("#090b0e")
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("#aab3bf")
+	environment.ambient_light_energy = 0.35
+	world.environment = environment
+	add_child(world)
+
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	light.light_color = Color("#dce3ec")
+	light.light_energy = 0.8
+	add_child(light)
+
+func _build_room() -> void:
+	if is_instance_valid(room_root):
+		room_root.queue_free()
+	room_root = Node3D.new()
+	room_root.name = "Room_%02d" % room_number
+	add_child(room_root)
+
+	_add_block("Floor", Vector3(0, -0.25, 0), Vector3(12, 0.5, 18), Color("#343a43"))
+	_add_block("Ceiling", Vector3(0, 5.5, 0), Vector3(12, 0.35, 18), Color("#20252c"))
+	_add_block("LeftWall", Vector3(-6, 2.6, 0), Vector3(0.35, 5.2, 18), Color("#555e69"))
+	_add_block("RightWall", Vector3(6, 2.6, 0), Vector3(0.35, 5.2, 18), Color("#555e69"))
+	_add_block("BackWall", Vector3(0, 2.6, 9), Vector3(12, 5.2, 0.35), Color("#454d58"))
+	_add_block("FrontWallLeft", Vector3(-4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), Color("#454d58"))
+	_add_block("FrontWallRight", Vector3(4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), Color("#454d58"))
+	_add_block("DoorHeader", Vector3(0, 4.85, -9), Vector3(4.8, 0.7, 0.35), Color("#454d58"))
+
+	door_body = StaticBody3D.new()
+	door_body.name = "ExitDoor"
+	door_body.position = Vector3(0, 1.9, -9)
+	var door_mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(4.0, 3.8, 0.25)
+	door_mesh.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#777f8a")
+	material.metallic = 0.45
+	material.roughness = 0.38
+	door_mesh.material_override = material
+	door_body.add_child(door_mesh)
+	var door_collision := CollisionShape3D.new()
+	var door_shape := BoxShape3D.new()
+	door_shape.size = Vector3(4.0, 3.8, 0.25)
+	door_collision.shape = door_shape
+	door_body.add_child(door_collision)
+	room_root.add_child(door_body)
+
+	_add_block("CenterPanel", Vector3(0, 1.4, -8.72), Vector3(1.2, 1.5, 0.08), Color("#20252c"), false)
+	_add_block("SideDetailLeft", Vector3(-5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
+	_add_block("SideDetailRight", Vector3(5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
+
+func _add_block(block_name: String, block_position: Vector3, block_size: Vector3, color: Color, solid: bool = true) -> void:
+	if solid:
+		var body := StaticBody3D.new()
+		body.name = block_name
+		body.position = block_position
+		var mesh_instance := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = block_size
+		mesh_instance.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 0.72
+		mesh_instance.material_override = material
+		body.add_child(mesh_instance)
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = block_size
+		collision.shape = shape
+		body.add_child(collision)
+		room_root.add_child(body)
+	else:
+		var mesh_instance := MeshInstance3D.new()
+		mesh_instance.name = block_name
+		mesh_instance.position = block_position
+		var mesh := BoxMesh.new()
+		mesh.size = block_size
+		mesh_instance.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		mesh_instance.material_override = material
+		room_root.add_child(mesh_instance)
+
+func _create_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.set_script(PLAYER_SCRIPT)
+	player.position = Vector3(0, 1.05, 5.0)
+	add_child(player)
+
+func _create_ui() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "HUD"
+	add_child(layer)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(24, 20)
+	panel.custom_minimum_size = Vector2(250, 64)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.035, 0.04, 0.05, 0.88)
+	style.border_color = Color("#737d89")
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(8)
+	panel.add_theme_stylebox_override("panel", style)
+	layer.add_child(panel)
+
+	room_label = Label.new()
+	room_label.text = "NWA  •  ROOM  01 / 100"
+	room_label.add_theme_color_override("font_color", Color("#f0f2f5"))
+	room_label.add_theme_font_size_override("font_size", 19)
+	panel.add_child(room_label)
+
+	hint_label = Label.new()
+	hint_label.anchor_left = 0.5
+	hint_label.anchor_top = 1.0
+	hint_label.anchor_right = 0.5
+	hint_label.anchor_bottom = 1.0
+	hint_label.offset_left = -260
+	hint_label.offset_top = -76
+	hint_label.offset_right = 260
+	hint_label.offset_bottom = -36
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.text = "W A S D  للحركة     •     E  للتفاعل"
+	hint_label.add_theme_color_override("font_color", Color("#e2e6ec"))
+	hint_label.add_theme_font_size_override("font_size", 17)
+	layer.add_child(hint_label)
+
+	message_label = Label.new()
+	message_label.anchor_left = 0.5
+	message_label.anchor_top = 0.5
+	message_label.anchor_right = 0.5
+	message_label.anchor_bottom = 0.5
+	message_label.offset_left = -250
+	message_label.offset_top = -70
+	message_label.offset_right = 250
+	message_label.offset_bottom = -35
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.add_theme_color_override("font_color", Color("#ffffff"))
+	message_label.add_theme_font_size_override("font_size", 24)
+	layer.add_child(message_label)
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(door_body):
+		return
+	if player.global_position.distance_to(door_body.global_position) < 4.5:
+		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية"
+	else:
+		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		_try_open_door()
+
+func _try_open_door() -> void:
+	if not is_instance_valid(player) or not is_instance_valid(door_body):
+		return
+	if player.global_position.distance_to(door_body.global_position) > 4.5:
+		return
+	if room_number >= 100:
+		message_label.text = "اكتملت الغرف المئة!"
+		return
+	door_body.queue_free()
+	message_label.text = "تم فتح الباب"
+	room_number += 1
+	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
+	await get_tree().create_timer(0.65).timeout
+	_build_room()
+	player.position = Vector3(0, 1.05, 5.0)
+	message_label.text = "الغرفة %02d" % room_number
+	await get_tree().create_timer(1.2).timeout
+	message_label.text = ""
