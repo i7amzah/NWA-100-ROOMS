@@ -35,6 +35,7 @@ var sequence_order: Array[int] = [2, 4, 1, 3]
 var room_one_note_seen := false
 var room_one_first_drawer_open := false
 var room_one_frame_checked := false
+var room_one_checked_frames: Array[int] = []
 var room_one_clock_checked := false
 var room_one_drawer_one: MeshInstance3D
 var room_one_drawer_two: MeshInstance3D
@@ -179,6 +180,7 @@ func _capture_current_room_state() -> Dictionary:
 			"room_one_note_seen": room_one_note_seen,
 			"room_one_first_drawer_open": room_one_first_drawer_open,
 			"room_one_frame_checked": room_one_frame_checked,
+			"room_one_checked_frames": room_one_checked_frames.duplicate(),
 			"room_one_clock_checked": room_one_clock_checked,
 			"room_one_drawer_one_open": room_one_drawer_one_open,
 			"room_one_drawer_two_open": room_one_drawer_two_open,
@@ -237,6 +239,13 @@ func _restore_current_room_state() -> void:
 	room_one_note_seen = bool(state.get("room_one_note_seen", false))
 	room_one_first_drawer_open = bool(state.get("room_one_first_drawer_open", false))
 	room_one_frame_checked = bool(state.get("room_one_frame_checked", false))
+	room_one_checked_frames.clear()
+	var saved_checked_frames: Variant = state.get("room_one_checked_frames", [])
+	if saved_checked_frames is Array:
+		for saved_frame in saved_checked_frames:
+			var frame_number := int(saved_frame)
+			if frame_number >= 1 and frame_number <= 3 and not room_one_checked_frames.has(frame_number):
+				room_one_checked_frames.append(frame_number)
 	room_one_clock_checked = bool(state.get("room_one_clock_checked", false))
 	room_one_drawer_one_open = bool(state.get("room_one_drawer_one_open", false))
 	room_one_drawer_two_open = bool(state.get("room_one_drawer_two_open", false))
@@ -255,11 +264,10 @@ func _restore_current_room_state() -> void:
 		drawer_slip.visible = room_one_first_drawer_open
 		if room_one_paper_inspected:
 			drawer_slip.text = "FOLDED NOTE  /  ROOM 01"
-	if room_one_frame_checked:
-		for frame_index in range(1, 4):
-			var frame_node := room_root.get_node_or_null("RoomOne_Frame_%d" % frame_index) as MeshInstance3D
-			if is_instance_valid(frame_node):
-				frame_node.position.z = 8.48
+	for frame_index in room_one_checked_frames:
+		var frame_node := room_root.get_node_or_null("RoomOne_Frame_%d" % frame_index) as MeshInstance3D
+		if is_instance_valid(frame_node):
+			frame_node.position.z = 8.48
 	if is_instance_valid(room_one_cabinet_hinge) and room_one_cabinet_open:
 		room_one_cabinet_hinge.rotation.y = deg_to_rad(-68.0)
 	if is_instance_valid(room_one_cabinet_light):
@@ -930,6 +938,7 @@ func _create_room_one() -> void:
 	room_one_note_seen = false
 	room_one_first_drawer_open = false
 	room_one_frame_checked = false
+	room_one_checked_frames.clear()
 	room_one_clock_checked = false
 	room_one_drawer_one_open = false
 	room_one_paper_inspected = false
@@ -2555,9 +2564,11 @@ func _interact_room_one(target_name: String = "") -> void:
 		_save_progress()
 		message_label.text = "الساعة متوقفة عند 04:20. الورقة تطلب قراءة الساعات ثم الدقائق."
 	elif target_name.begins_with("الإطار "):
-		room_one_frame_checked = true
-		_save_progress()
 		var frame_number := int(target_name.get_slice(" ", 1))
+		room_one_frame_checked = true
+		if frame_number >= 1 and frame_number <= 3 and not room_one_checked_frames.has(frame_number):
+			room_one_checked_frames.append(frame_number)
+		_save_progress()
 		var frame_node := room_root.get_node_or_null("RoomOne_Frame_%d" % frame_number) as MeshInstance3D
 		if is_instance_valid(frame_node):
 			var frame_tween := create_tween()
