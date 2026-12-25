@@ -215,12 +215,15 @@ func _restore_current_room_state() -> void:
 		solved_material.emission_enabled = true
 		solved_material.emission = Color("#5b9b70")
 		keypad_visual.material_override = solved_material
-	for i in range(mini(sequence_progress, sequence_visuals.size())):
+	for progress_index in range(mini(sequence_progress, sequence_order.size())):
+		var completed_pad_index := int(sequence_order[progress_index]) - 1
+		if completed_pad_index < 0 or completed_pad_index >= sequence_visuals.size():
+			continue
 		var pad_material := StandardMaterial3D.new()
 		pad_material.albedo_color = Color("#a9d6b5")
 		pad_material.emission_enabled = true
 		pad_material.emission = Color("#5b9b70")
-		sequence_visuals[i].material_override = pad_material
+		sequence_visuals[completed_pad_index].material_override = pad_material
 	for i in range(mini(activated_switches.size(), switch_visuals.size())):
 		if activated_switches[i]:
 			var active_material := StandardMaterial3D.new()
