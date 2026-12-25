@@ -58,6 +58,8 @@ var game_completed: bool = false
 var completion_overlay: Control
 var pause_overlay: Control
 var game_paused: bool = false
+var mouse_sensitivity_value: float = 0.0022
+var sensitivity_value_label: Label
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -85,7 +87,9 @@ func _load_progress() -> void:
 	if error != OK:
 		room_number = 1
 		completed_rooms.clear()
+		mouse_sensitivity_value = 0.0022
 		return
+	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -102,6 +106,7 @@ func _save_progress() -> void:
 		completed_text.append(str(completed_room))
 	save_file.set_value("progress", "current_room", room_number)
 	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
+	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -997,6 +1002,7 @@ func _create_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
+	player.set("mouse_sensitivity", mouse_sensitivity_value)
 	player.position = Vector3(0, 0.05, 5.0)
 	add_child(player)
 
@@ -1139,7 +1145,7 @@ func _create_ui() -> void:
 	pause_overlay.add_child(pause_center)
 
 	var pause_panel := PanelContainer.new()
-	pause_panel.custom_minimum_size = Vector2(420, 220)
+	pause_panel.custom_minimum_size = Vector2(440, 300)
 	var pause_style := StyleBoxFlat.new()
 	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
 	pause_style.border_color = Color("#737d89")
@@ -1170,6 +1176,31 @@ func _create_ui() -> void:
 	pause_hint.add_theme_color_override("font_color", Color("#b8c2ce"))
 	pause_hint.add_theme_font_size_override("font_size", 17)
 	pause_content.add_child(pause_hint)
+
+	var sensitivity_title := Label.new()
+	sensitivity_title.text = "حساسية الماوس"
+	sensitivity_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sensitivity_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	sensitivity_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(sensitivity_title)
+
+	var sensitivity_slider := HSlider.new()
+	sensitivity_slider.name = "MouseSensitivitySlider"
+	sensitivity_slider.min_value = 0.0008
+	sensitivity_slider.max_value = 0.005
+	sensitivity_slider.step = 0.0001
+	sensitivity_slider.value = mouse_sensitivity_value
+	sensitivity_slider.custom_minimum_size = Vector2(320, 24)
+	sensitivity_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sensitivity_slider.value_changed.connect(_on_mouse_sensitivity_changed)
+	pause_content.add_child(sensitivity_slider)
+
+	sensitivity_value_label = Label.new()
+	sensitivity_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sensitivity_value_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	sensitivity_value_label.add_theme_font_size_override("font_size", 13)
+	sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
+	pause_content.add_child(sensitivity_value_label)
 
 	var resume_button := Button.new()
 	resume_button.text = "متابعة اللعب  •  ESC"
@@ -1244,6 +1275,14 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _on_mouse_sensitivity_changed(value: float) -> void:
+	mouse_sensitivity_value = clampf(value, 0.0008, 0.005)
+	if is_instance_valid(player):
+		player.set("mouse_sensitivity", mouse_sensitivity_value)
+	if is_instance_valid(sensitivity_value_label):
+		sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
+	_save_progress()
 
 func _pause_game() -> void:
 	if game_completed or game_paused or not is_instance_valid(pause_overlay):
