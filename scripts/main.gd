@@ -11,6 +11,7 @@ var room_label: Label
 var card_status_label: Label
 var hint_label: Label
 var message_label: Label
+var transition_fade: ColorRect
 var room_root: Node3D
 var keycard_visual: MeshInstance3D
 var keycard_position: Vector3
@@ -971,6 +972,14 @@ func _create_ui() -> void:
 	target_label.add_theme_font_size_override("font_size", 16)
 	layer.add_child(target_label)
 
+	transition_fade = ColorRect.new()
+	transition_fade.name = "RoomTransitionFade"
+	transition_fade.color = Color(0, 0, 0, 0)
+	transition_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	transition_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	transition_fade.z_index = 100
+	layer.add_child(transition_fade)
+
 func _is_near_room_one_code_lock() -> bool:
 	if not is_instance_valid(player):
 		return false
@@ -1455,9 +1464,17 @@ func _play_exit_door_sound() -> void:
 	audio.play()
 
 func _complete_room_transition() -> void:
-	if not is_instance_valid(door_body):
+	if not is_instance_valid(door_body) or not is_instance_valid(transition_fade):
 		return
-	door_body.queue_free()
+
+	var fade_out := create_tween()
+	fade_out.set_trans(Tween.TRANS_SINE)
+	fade_out.set_ease(Tween.EASE_IN_OUT)
+	fade_out.tween_property(transition_fade, "color:a", 1.0, 0.42)
+	await fade_out.finished
+
+	if is_instance_valid(door_body):
+		door_body.queue_free()
 	if not completed_rooms.has(room_number):
 		completed_rooms.append(room_number)
 	room_number += 1
@@ -1466,11 +1483,18 @@ func _complete_room_transition() -> void:
 	_save_progress()
 	message_label.text = "تم فتح الباب"
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.25).timeout
 	_build_room()
 	card_status_label.text = "بطاقة الدخول: غير موجودة"
 	card_status_label.add_theme_color_override("font_color", Color("#c5d0dc"))
 	player.position = Vector3(0, 0.05, 5.0)
 	message_label.text = "الغرفة %02d — ابحث عن البطاقة" % room_number
+
+	var fade_in := create_tween()
+	fade_in.set_trans(Tween.TRANS_SINE)
+	fade_in.set_ease(Tween.EASE_IN_OUT)
+	fade_in.tween_property(transition_fade, "color:a", 0.0, 0.55)
+	await fade_in.finished
+
 	await get_tree().create_timer(1.5).timeout
 	message_label.text = ""
