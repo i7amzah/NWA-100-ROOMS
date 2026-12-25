@@ -719,6 +719,10 @@ func _create_room_one() -> void:
 	_add_interaction_zone("FrameInteraction2", "الإطار 2", Vector3(0.0, 2.8, 8.35), Vector3(1.7, 1.25, 0.55))
 	_add_interaction_zone("FrameInteraction3", "الإطار 3", Vector3(3.6, 2.8, 8.35), Vector3(1.7, 1.25, 0.55))
 	_add_interaction_zone("CabinetInteraction", "الخزانة", Vector3(3.55, 1.4, -2.65), Vector3(2.0, 2.9, 1.0))
+	_add_interaction_zone("FinalKeyInteraction", "مفتاح الخروج", Vector3(-2.0, 0.78, -0.48), Vector3(1.0, 0.75, 0.8))
+	var final_key_zone := room_root.get_node_or_null("FinalKeyInteraction") as Area3D
+	if is_instance_valid(final_key_zone):
+		final_key_zone.monitorable = false
 
 func _add_interaction_zone(zone_name: String, display_name: String, zone_position: Vector3, zone_size: Vector3) -> void:
 	var area := Area3D.new()
@@ -1022,7 +1026,10 @@ func _process(_delta: float) -> void:
 		var target_name := ""
 		if look_target is Area3D and look_target.has_meta("interaction_name"):
 			target_name = str(look_target.get_meta("interaction_name"))
-		target_label.text = "E  •  " + target_name if target_name != "" else ""
+		if target_name == "مفتاح الخروج":
+				target_label.text = "E  •  اضغط لالتقاط مفتاح الخروج"
+			else:
+				target_label.text = "E  •  " + target_name if target_name != "" else ""
 	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
 		if _is_near_room_one_code_lock():
 			hint_label.text = "أدخل رمز القفل: " + room_one_code_input + "  ثم Enter — Backspace للتصحيح"
@@ -1183,6 +1190,9 @@ func _interact_room_one(target_name: String = "") -> void:
 					key_visual.position = key_rest_position + Vector3(0, -0.14, 0)
 					key_visual.scale = Vector3(0.12, 0.12, 0.12)
 					key_visual.visible = true
+					var key_zone := room_root.get_node_or_null("FinalKeyInteraction") as Area3D
+					if is_instance_valid(key_zone):
+						key_zone.monitorable = true
 					_play_room_one_key_sound(false)
 					room_one_key_tween = create_tween()
 					room_one_key_tween.set_parallel(true)
@@ -1191,12 +1201,14 @@ func _interact_room_one(target_name: String = "") -> void:
 					room_one_key_tween.tween_property(key_visual, "scale", Vector3.ONE, 0.5)
 					room_one_key_tween.tween_property(key_visual, "position", key_rest_position, 0.5)
 				message_label.text = "انفتح الدرج الثاني! وجدت مفتاح الخروج بداخله."
-		elif room_one_drawer_two_open and not room_one_final_key_found:
+		elif target_name == "مفتاح الخروج" and room_one_drawer_two_open and not room_one_final_key_found:
 			room_one_final_key_found = true
 			has_keycard = true
-			var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
 			var key_visual := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D
-			if is_instance_valid(hidden_key) and is_instance_valid(key_visual):
+			var key_zone := room_root.get_node_or_null("FinalKeyInteraction") as Area3D
+			if is_instance_valid(key_zone):
+				key_zone.monitorable = false
+			if is_instance_valid(key_visual):
 				_play_room_one_key_sound(true)
 				if is_instance_valid(room_one_key_tween):
 					room_one_key_tween.kill()
