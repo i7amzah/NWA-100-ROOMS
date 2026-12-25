@@ -973,6 +973,10 @@ func _is_near_room_one_code_lock() -> bool:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
+	if room_number == 1 and not room_one_final_key_found:
+		var floating_key := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D if is_instance_valid(room_root) else null
+		if is_instance_valid(floating_key) and floating_key.visible:
+			floating_key.rotate_y(_delta * 1.15)
 	var look_target := player.get_look_target() if player.has_method("get_look_target") else null
 	var crosshair := get_node_or_null("HUD/InteractionCrosshair") as Label
 	var target_label := get_node_or_null("HUD/InteractionTargetLabel") as Label
