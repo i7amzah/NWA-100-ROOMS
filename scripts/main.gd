@@ -9,6 +9,9 @@ var room_label: Label
 var hint_label: Label
 var message_label: Label
 var room_root: Node3D
+var keycard_visual: MeshInstance3D
+var keycard_position: Vector3
+var has_keycard: bool = false
 
 func _ready() -> void:
 	_setup_environment()
@@ -73,6 +76,40 @@ func _build_room() -> void:
 	_add_block("CenterPanel", Vector3(0, 1.4, -8.72), Vector3(1.2, 1.5, 0.08), Color("#20252c"), false)
 	_add_block("SideDetailLeft", Vector3(-5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
 	_add_block("SideDetailRight", Vector3(5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
+	_create_keycard()
+
+
+func _create_keycard() -> void:
+	has_keycard = false
+	var side := -1.0 if room_number % 2 == 0 else 1.0
+	var offset := float((room_number * 3) % 4) * 0.55
+	keycard_position = Vector3(side * (2.0 + offset), 0.75, -1.0 + float(room_number % 3) * 1.2)
+
+	var pedestal := MeshInstance3D.new()
+	pedestal.name = "KeycardStand"
+	var stand_mesh := BoxMesh.new()
+	stand_mesh.size = Vector3(1.0, 0.5, 1.0)
+	pedestal.mesh = stand_mesh
+	pedestal.position = Vector3(keycard_position.x, 0.0, keycard_position.z)
+	var stand_material := StandardMaterial3D.new()
+	stand_material.albedo_color = Color("#343a43")
+	stand_material.metallic = 0.55
+	pedestal.material_override = stand_material
+	room_root.add_child(pedestal)
+
+	keycard_visual = MeshInstance3D.new()
+	keycard_visual.name = "AccessCard"
+	var card_mesh := BoxMesh.new()
+	card_mesh.size = Vector3(0.65, 0.08, 0.42)
+	keycard_visual.mesh = card_mesh
+	keycard_visual.position = keycard_position
+	var card_material := StandardMaterial3D.new()
+	card_material.albedo_color = Color("#c5d0dc")
+	card_material.emission_enabled = true
+	card_material.emission = Color("#667f99")
+	card_material.emission_energy_multiplier = 0.7
+	keycard_visual.material_override = card_material
+	room_root.add_child(keycard_visual)
 
 func _add_block(block_name: String, block_position: Vector3, block_size: Vector3, color: Color, solid: bool = true) -> void:
 	if solid:
@@ -168,7 +205,9 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
 	if player.global_position.distance_to(door_body.global_position) < 4.5:
-		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية"
+		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
+	elif not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
+		hint_label.text = "اضغط E لالتقاط بطاقة الدخول"
 	else:
 		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
 
@@ -181,13 +220,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_open_door()
 
 func _try_open_door() -> void:
-	if not is_instance_valid(player) or not is_instance_valid(door_body):
+	if not is_instance_valid(player):
+		return
+
+	if not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
+		has_keycard = true
+		if is_instance_valid(keycard_visual):
+			keycard_visual.visible = false
+		message_label.text = "تم الحصول على بطاقة الدخول"
+		await get_tree().create_timer(1.1).timeout
+		message_label.text = ""
+		return
+
+	if not is_instance_valid(door_body):
 		return
 	if player.global_position.distance_to(door_body.global_position) > 4.5:
+		return
+	if not has_keycard:
+		message_label.text = "الباب مقفل — اعثر على بطاقة الدخول"
+		await get_tree().create_timer(1.2).timeout
+		message_label.text = ""
 		return
 	if room_number >= 100:
 		message_label.text = "اكتملت الغرف المئة!"
 		return
+
 	door_body.queue_free()
 	message_label.text = "تم فتح الباب"
 	room_number += 1
@@ -195,6 +252,6 @@ func _try_open_door() -> void:
 	await get_tree().create_timer(0.65).timeout
 	_build_room()
 	player.position = Vector3(0, 0.05, 5.0)
-	message_label.text = "الغرفة %02d" % room_number
-	await get_tree().create_timer(1.2).timeout
+	message_label.text = "الغرفة %02d — ابحث عن البطاقة" % room_number
+	await get_tree().create_timer(1.5).timeout
 	message_label.text = ""
