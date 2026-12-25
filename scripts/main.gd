@@ -16,6 +16,11 @@ var has_keycard: bool = false
 var switch_positions: Array[Vector3] = []
 var switch_visuals: Array[MeshInstance3D] = []
 var activated_switches: Array[bool] = []
+var keypad_position := Vector3(-4.8, 1.2, -5.8)
+var keypad_code := ""
+var keypad_input := ""
+var keypad_solved := false
+var keypad_visual: MeshInstance3D
 
 func _ready() -> void:
 	_setup_environment()
@@ -128,8 +133,9 @@ func _create_keycard() -> void:
 	keycard_visual.material_override = card_material
 	room_root.add_child(keycard_visual)
 	_create_room_switches()
+	_create_number_keypad()
 
-func _create_room_switches() -> void:
+func _create_number_keypad() -> void:
 	switch_positions.clear()
 	switch_visuals.clear()
 	activated_switches.clear()
@@ -264,6 +270,8 @@ func _process(_delta: float) -> void:
 		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
 	elif not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
 		hint_label.text = "اضغط E لالتقاط بطاقة الدخول"
+	elif has_keycard and keypad_visual != null and not keypad_solved and player.global_position.distance_to(keypad_position) < 2.5:
+		hint_label.text = "أدخل الرمز على لوحة الأرقام ثم اضغط Enter: " + keypad_input
 	elif has_keycard and switch_positions.size() > 0 and activated_switches.has(false):
 		var near_switch := false
 		for i in range(switch_positions.size()):
@@ -279,8 +287,30 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
-		_try_open_door()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_E:
+			_try_open_door()
+		elif has_keycard and keypad_visual != null and not keypad_solved and is_instance_valid(player) and player.global_position.distance_to(keypad_position) < 2.5:
+			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and keypad_input.length() < 4:
+				keypad_input += str(event.keycode - KEY_0)
+				message_label.text = "الرمز: " + keypad_input
+			elif event.keycode == KEY_BACKSPACE:
+				keypad_input = keypad_input.left(-1)
+				message_label.text = "الرمز: " + keypad_input
+			elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+				if keypad_input == keypad_code:
+					keypad_solved = true
+					var solved_material := StandardMaterial3D.new()
+					solved_material.albedo_color = Color("#a9d6b5")
+					solved_material.emission_enabled = true
+					solved_material.emission = Color("#5b9b70")
+					keypad_visual.material_override = solved_material
+					message_label.text = "رمز صحيح — تم فتح القفل"
+				else:
+					message_label.text = "رمز غير صحيح — حاول مجدداً"
+				keypad_input = ""
+				await get_tree().create_timer(1.0).timeout
+				message_label.text = ""
 
 func _try_open_door() -> void:
 	if not is_instance_valid(player):
@@ -318,6 +348,11 @@ func _try_open_door() -> void:
 		return
 	if not has_keycard:
 		message_label.text = "الباب مقفل — اعثر على بطاقة الدخول"
+		await get_tree().create_timer(1.2).timeout
+		message_label.text = ""
+		return
+	if keypad_visual != null and not keypad_solved:
+		message_label.text = "أكمل لغز لوحة الأرقام أولاً"
 		await get_tree().create_timer(1.2).timeout
 		message_label.text = ""
 		return
