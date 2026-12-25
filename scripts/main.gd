@@ -1009,6 +1009,7 @@ func _create_number_keypad() -> void:
 func _create_sequence_puzzle() -> void:
 	sequence_positions.clear()
 	sequence_visuals.clear()
+	sequence_order.clear()
 	sequence_progress = 0
 	if room_number % 10 != 0:
 		return
@@ -2432,13 +2433,6 @@ func _try_open_door() -> void:
 		return
 
 	if has_keycard and sequence_positions.size() > 0 and sequence_progress < sequence_order.size():
-		if sequence_progress == sequence_order.size():
-			message_label.text = "تم حل لغز الترتيب!"
-			var timed_message := message_label.text
-			await get_tree().create_timer(0.9).timeout
-			if message_label.text == timed_message:
-				message_label.text = ""
-			return
 		for i in range(sequence_positions.size()):
 			if player.global_position.distance_to(sequence_positions[i]) < 2.0:
 				if i + 1 == sequence_order[sequence_progress]:
