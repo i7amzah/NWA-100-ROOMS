@@ -293,6 +293,34 @@ func _create_room_one() -> void:
 	cabinet_door_mat.metallic = 0.3
 	room_one_cabinet_door.material_override = cabinet_door_mat
 	room_one_cabinet_hinge.add_child(room_one_cabinet_door)
+
+	# Three visible metal hinge barrels fixed along the cabinet's pivot edge.
+	var cabinet_hinge_mat := StandardMaterial3D.new()
+	cabinet_hinge_mat.albedo_color = Color("#aeb7c2")
+	cabinet_hinge_mat.metallic = 0.78
+	cabinet_hinge_mat.roughness = 0.28
+	for hinge_index in range(3):
+		var hinge_barrel := MeshInstance3D.new()
+		hinge_barrel.name = "CabinetHingeBarrel_%d" % (hinge_index + 1)
+		var hinge_barrel_mesh := CylinderMesh.new()
+		hinge_barrel_mesh.top_radius = 0.045
+		hinge_barrel_mesh.bottom_radius = 0.045
+		hinge_barrel_mesh.height = 0.34
+		hinge_barrel.mesh = hinge_barrel_mesh
+		hinge_barrel.position = Vector3(2.825, 0.55 + float(hinge_index) * 0.8, -2.98)
+		hinge_barrel.material_override = cabinet_hinge_mat
+		room_root.add_child(hinge_barrel)
+
+	# Small metal leaves attached to the moving door.
+	for plate_y in [-0.82, 0.82]:
+		var hinge_plate := MeshInstance3D.new()
+		hinge_plate.name = "CabinetHingePlate"
+		var hinge_plate_mesh := BoxMesh.new()
+		hinge_plate_mesh.size = Vector3(0.16, 0.27, 0.025)
+		hinge_plate.mesh = hinge_plate_mesh
+		hinge_plate.position = Vector3(0.09, plate_y, 0.052)
+		hinge_plate.material_override = cabinet_hinge_mat
+		room_one_cabinet_door.add_child(hinge_plate)
 	_add_block("CabinetShelfOne", Vector3(3.55, 0.72, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
