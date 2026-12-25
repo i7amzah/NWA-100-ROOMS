@@ -31,6 +31,9 @@ var room_one_note_seen := false
 var room_one_first_drawer_open := false
 var room_one_frame_checked := false
 var room_one_clock_checked := false
+var room_one_drawer_one: MeshInstance3D
+var room_one_drawer_two: MeshInstance3D
+var room_one_drawer_one_open := false
 
 func _ready() -> void:
 	_load_progress()
@@ -224,6 +227,8 @@ func _create_room_one() -> void:
 	_add_block("DeskRightLeg", Vector3(-0.65, 0.55, -1.6), Vector3(0.18, 1.1, 1.1), Color("#252a31"))
 	_add_block("DeskDrawerOne", Vector3(-2.0, 0.86, -0.88), Vector3(1.25, 0.28, 0.12), Color("#626b76"), false)
 	_add_block("DeskDrawerTwo", Vector3(-2.0, 0.52, -0.88), Vector3(1.25, 0.28, 0.12), Color("#626b76"), false)
+	room_one_drawer_one = room_root.get_node_or_null("DeskDrawerOne") as MeshInstance3D
+	room_one_drawer_two = room_root.get_node_or_null("DeskDrawerTwo") as MeshInstance3D
 	_add_block("DrawerHandleOne", Vector3(-2.0, 0.86, -0.79), Vector3(0.32, 0.06, 0.06), Color("#c5d0dc"), false)
 	_add_block("DrawerHandleTwo", Vector3(-2.0, 0.52, -0.79), Vector3(0.32, 0.06, 0.06), Color("#c5d0dc"), false)
 
@@ -303,6 +308,7 @@ func _create_room_one() -> void:
 	room_one_first_drawer_open = false
 	room_one_frame_checked = false
 	room_one_clock_checked = false
+	room_one_drawer_one_open = false
 
 func _create_number_keypad() -> void:
 	keypad_input = ""
@@ -574,15 +580,27 @@ func _interact_room_one() -> void:
 			message_label.text = "وجدت أول دليل على المكتب. افحص الأدراج والساعة."
 		elif not room_one_first_drawer_open:
 			room_one_first_drawer_open = true
-			message_label.text = "فُتح الدرج الأول — الورقة المشفرة تحتاج إلى فحص."
+			room_one_drawer_one_open = true
+			if is_instance_valid(room_one_drawer_one):
+				var drawer_tween := create_tween()
+				drawer_tween.set_trans(Tween.TRANS_QUAD)
+				drawer_tween.set_ease(Tween.EASE_OUT)
+				drawer_tween.tween_property(room_one_drawer_one, "position:z", -0.35, 0.45)
+			message_label.text = "فُتح الدرج الأول — افحص ما بداخله."
 		else:
-			message_label.text = "المكتب: الدرج الثاني ما زال مغلقاً."
+			message_label.text = "الدرج الأول مفتوح. الدرج الثاني يحتاج حلاً لاحقاً."
 	elif p.distance_to(Vector3(0.0, 3.9, 8.7)) < 3.0:
 		room_one_clock_checked = true
 		message_label.text = "الساعة متوقفة — تذكّر موضع العقارب كدليل للرمز."
 	elif p.distance_to(Vector3(-3.6, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(0.0, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(3.6, 2.8, 8.7)) < 3.0:
 		room_one_frame_checked = true
-		message_label.text = "تحققت من الإطار. هناك دليل صغير خلف اللوحة."
+		var frame_node := room_root.get_node_or_null("RoomOne_Frame_1") as MeshInstance3D
+		if is_instance_valid(frame_node):
+			var frame_tween := create_tween()
+			frame_tween.set_trans(Tween.TRANS_QUAD)
+			frame_tween.set_ease(Tween.EASE_OUT)
+			frame_tween.tween_property(frame_node, "position:z", 8.48, 0.3)
+		message_label.text = "تحققت من الإطار. تحرك قليلاً عن الجدار."
 	elif p.distance_to(Vector3(3.55, 1.3, -3.4)) < 2.5:
 		if room_one_frame_checked and room_one_clock_checked and room_one_first_drawer_open:
 			message_label.text = "الخزانة تحتوي على غرض مخفي، لكنك تحتاج لحل درج المكتب أولاً."
