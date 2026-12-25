@@ -41,6 +41,7 @@ var room_one_cabinet_open := false
 var room_one_cabinet_token_found := false
 var room_one_cabinet_door: MeshInstance3D
 var room_one_cabinet_hinge: Node3D
+var room_one_cabinet_door_tween: Tween
 var room_one_cabinet_light: OmniLight3D
 var room_one_token_tween: Tween
 var room_one_drawer_code := "0420"
@@ -1088,11 +1089,16 @@ func _interact_room_one(target_name: String = "") -> void:
 			message_label.text = "الخزانة مقفلة. أكمل أدلة الورقة والساعة والإطار أولاً."
 		elif not room_one_cabinet_open:
 			room_one_cabinet_open = true
-			if is_instance_valid(room_one_cabinet_door):
-				var cabinet_tween := create_tween()
-				cabinet_tween.set_trans(Tween.TRANS_QUAD)
-				cabinet_tween.set_ease(Tween.EASE_OUT)
-				cabinet_tween.tween_property(room_one_cabinet_hinge, "rotation:y", deg_to_rad(-68.0), 0.55)
+			if is_instance_valid(room_one_cabinet_door) and is_instance_valid(room_one_cabinet_hinge):
+				if is_instance_valid(room_one_cabinet_door_tween):
+					room_one_cabinet_door_tween.kill()
+				room_one_cabinet_door_tween = create_tween()
+				room_one_cabinet_door_tween.set_trans(Tween.TRANS_CUBIC)
+				room_one_cabinet_door_tween.set_ease(Tween.EASE_OUT)
+				room_one_cabinet_door_tween.tween_property(room_one_cabinet_hinge, "rotation:y", deg_to_rad(-72.0), 0.62)
+				room_one_cabinet_door_tween.set_trans(Tween.TRANS_SINE)
+				room_one_cabinet_door_tween.set_ease(Tween.EASE_OUT)
+				room_one_cabinet_door_tween.tween_property(room_one_cabinet_hinge, "rotation:y", deg_to_rad(-68.0), 0.14)
 			if is_instance_valid(room_one_cabinet_light):
 				room_one_cabinet_light.visible = true
 				room_one_cabinet_light.light_energy = 0.0
