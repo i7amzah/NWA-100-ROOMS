@@ -43,6 +43,7 @@ var room_one_cabinet_door: MeshInstance3D
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
 var room_one_code_solved := false
+var room_one_code_display: Label3D
 
 func _ready() -> void:
 	_load_progress()
@@ -238,6 +239,31 @@ func _create_room_one() -> void:
 	_add_block("DeskDrawerTwo", Vector3(-2.0, 0.52, -0.88), Vector3(1.25, 0.28, 0.12), Color("#626b76"), false)
 	room_one_drawer_one = room_root.get_node_or_null("DeskDrawerOne") as MeshInstance3D
 	room_one_drawer_two = room_root.get_node_or_null("DeskDrawerTwo") as MeshInstance3D
+
+	# A small physical lock display is attached to the second drawer front.
+	var lock_panel := MeshInstance3D.new()
+	lock_panel.name = "RoomOne_SecondDrawerLock"
+	var lock_mesh := BoxMesh.new()
+	lock_mesh.size = Vector3(0.62, 0.22, 0.045)
+	lock_panel.mesh = lock_mesh
+	lock_panel.position = Vector3(-2.0, 0.52, -0.79)
+	var lock_material := StandardMaterial3D.new()
+	lock_material.albedo_color = Color("#171b20")
+	lock_material.metallic = 0.65
+	lock_material.roughness = 0.3
+	lock_panel.material_override = lock_material
+	room_root.add_child(lock_panel)
+
+	room_one_code_display = Label3D.new()
+	room_one_code_display.name = "RoomOne_CodeDisplay"
+	room_one_code_display.text = "LOCK  /  ----"
+	room_one_code_display.position = Vector3(-2.0, 0.55, -0.755)
+	room_one_code_display.font_size = 18
+	room_one_code_display.pixel_size = 0.0045
+	room_one_code_display.modulate = Color("#d5dce5")
+	room_one_code_display.outline_size = 3
+	room_one_code_display.outline_modulate = Color("#090b0e")
+	room_root.add_child(room_one_code_display)
 	_add_block("DrawerHandleOne", Vector3(-2.0, 0.86, -0.79), Vector3(0.32, 0.06, 0.06), Color("#c5d0dc"), false)
 	_add_block("DrawerHandleTwo", Vector3(-2.0, 0.52, -0.79), Vector3(0.32, 0.06, 0.06), Color("#c5d0dc"), false)
 
@@ -608,17 +634,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		if room_number == 1 and is_instance_valid(player) and player.global_position.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.8 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
 			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and room_one_code_input.length() < 4:
 				room_one_code_input += str(event.keycode - KEY_0)
+				if is_instance_valid(room_one_code_display):
+					room_one_code_display.text = "LOCK  /  " + room_one_code_input + "_"
 				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
 			elif event.keycode == KEY_BACKSPACE:
 				room_one_code_input = room_one_code_input.left(-1)
+				if is_instance_valid(room_one_code_display):
+					room_one_code_display.text = "LOCK  /  " + (room_one_code_input if room_one_code_input != "" else "----")
 				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
 			elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 				if room_one_code_input == room_one_drawer_code:
 					room_one_code_solved = true
+					if is_instance_valid(room_one_code_display):
+						room_one_code_display.text = "UNLOCKED"
+						room_one_code_display.modulate = Color("#a9d6b5")
 					message_label.text = "الرمز صحيح! اضغط E لفتح الدرج الثاني."
 				else:
+					if is_instance_valid(room_one_code_display):
+						room_one_code_display.text = "TRY AGAIN"
 					message_label.text = "الرمز غير صحيح — راجع الورقة والساعة."
 				room_one_code_input = ""
+				if not room_one_code_solved and is_instance_valid(room_one_code_display) and room_one_code_display.text == "TRY AGAIN":
+					room_one_code_display.text = "LOCK  /  ----"
 			elif event.keycode == KEY_E:
 				_interact_room_one()
 		elif event.keycode == KEY_E:
