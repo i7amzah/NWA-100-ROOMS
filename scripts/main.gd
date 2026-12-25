@@ -40,6 +40,7 @@ var room_one_final_key_found := false
 var room_one_cabinet_open := false
 var room_one_cabinet_token_found := false
 var room_one_cabinet_door: MeshInstance3D
+var room_one_cabinet_hinge: Node3D
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
 var room_one_code_solved := false
@@ -276,17 +277,22 @@ func _create_room_one() -> void:
 
 	# Storage cabinet with visible shelves and books.
 	_add_block("CabinetBody", Vector3(3.55, 1.35, -3.4), Vector3(1.55, 2.7, 0.75), Color("#343a43"))
+	# Hinged cabinet door: the pivot sits on the left edge, not at the door center.
+	room_one_cabinet_hinge = Node3D.new()
+	room_one_cabinet_hinge.name = "RoomOne_CabinetHinge"
+	room_one_cabinet_hinge.position = Vector3(2.825, 1.35, -2.98)
+	room_root.add_child(room_one_cabinet_hinge)
 	room_one_cabinet_door = MeshInstance3D.new()
 	room_one_cabinet_door.name = "RoomOne_CabinetDoor"
 	var cabinet_door_mesh := BoxMesh.new()
 	cabinet_door_mesh.size = Vector3(1.45, 2.55, 0.08)
 	room_one_cabinet_door.mesh = cabinet_door_mesh
-	room_one_cabinet_door.position = Vector3(3.55, 1.35, -2.98)
+	room_one_cabinet_door.position = Vector3(0.725, 0.0, 0.0)
 	var cabinet_door_mat := StandardMaterial3D.new()
 	cabinet_door_mat.albedo_color = Color("#626b76")
 	cabinet_door_mat.metallic = 0.3
 	room_one_cabinet_door.material_override = cabinet_door_mat
-	room_root.add_child(room_one_cabinet_door)
+	room_one_cabinet_hinge.add_child(room_one_cabinet_door)
 	_add_block("CabinetShelfOne", Vector3(3.55, 0.72, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
@@ -840,7 +846,7 @@ func _interact_room_one(target_name: String = "") -> void:
 				var cabinet_tween := create_tween()
 				cabinet_tween.set_trans(Tween.TRANS_QUAD)
 				cabinet_tween.set_ease(Tween.EASE_OUT)
-				cabinet_tween.tween_property(room_one_cabinet_door, "rotation:y", deg_to_rad(68.0), 0.45)
+				cabinet_tween.tween_property(room_one_cabinet_hinge, "rotation:y", deg_to_rad(-68.0), 0.55)
 			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
 			if is_instance_valid(token):
 				token.visible = true
