@@ -4,6 +4,7 @@ const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 
 var room_number: int = 1
 var completed_rooms: Array[int] = []
+var room_states: Dictionary = {}
 const SAVE_PATH := "user://nwa_100_rooms_progress.cfg"
 var player: CharacterBody3D
 var door_body: StaticBody3D
@@ -108,6 +109,7 @@ func _ready() -> void:
 	_apply_antialiasing_quality()
 	_setup_environment()
 	_build_room()
+	_restore_current_room_state()
 	_create_player()
 	_create_ui()
 	if game_completed:
@@ -161,6 +163,137 @@ func _load_progress() -> void:
 		if parsed_room >= 1 and parsed_room <= 100 and not completed_rooms.has(parsed_room):
 			completed_rooms.append(parsed_room)
 	game_completed = completed_rooms.has(100)
+	var loaded_room_states: Variant = save_file.get_value("room_states", "rooms", {})
+	room_states = loaded_room_states if loaded_room_states is Dictionary else {}
+
+func _capture_current_room_state() -> Dictionary:
+	var state: Dictionary = {
+		"has_keycard": has_keycard,
+		"keypad_input": keypad_input,
+		"keypad_solved": keypad_solved,
+		"sequence_progress": sequence_progress,
+		"activated_switches": activated_switches.duplicate(),
+	}
+	if room_number == 1:
+		state.merge({
+			"room_one_note_seen": room_one_note_seen,
+			"room_one_first_drawer_open": room_one_first_drawer_open,
+			"room_one_frame_checked": room_one_frame_checked,
+			"room_one_clock_checked": room_one_clock_checked,
+			"room_one_drawer_one_open": room_one_drawer_one_open,
+			"room_one_drawer_two_open": room_one_drawer_two_open,
+			"room_one_paper_inspected": room_one_paper_inspected,
+			"room_one_final_key_found": room_one_final_key_found,
+			"room_one_cabinet_open": room_one_cabinet_open,
+			"room_one_cabinet_token_found": room_one_cabinet_token_found,
+			"room_one_code_input": room_one_code_input,
+			"room_one_code_solved": room_one_code_solved,
+		}, true)
+	return state
+
+func _restore_current_room_state() -> void:
+	var state_value: Variant = room_states.get(str(room_number), {})
+	if not state_value is Dictionary:
+		return
+	var state: Dictionary = state_value
+	has_keycard = bool(state.get("has_keycard", false))
+	keypad_input = str(state.get("keypad_input", ""))
+	keypad_solved = bool(state.get("keypad_solved", false))
+	sequence_progress = clampi(int(state.get("sequence_progress", 0)), 0, sequence_order.size())
+	var saved_switches: Variant = state.get("activated_switches", [])
+	if saved_switches is Array and saved_switches.size() == activated_switches.size():
+		for i in range(activated_switches.size()):
+			activated_switches[i] = bool(saved_switches[i])
+	if is_instance_valid(keycard_visual):
+		keycard_visual.visible = not has_keycard
+	if has_keycard and room_number != 1:
+		card_status_label.text = "بطاقة الدخول: تم الحصول عليها"
+		card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
+	if is_instance_valid(keypad_visual) and keypad_solved:
+		var solved_material := StandardMaterial3D.new()
+		solved_material.albedo_color = Color("#a9d6b5")
+		solved_material.emission_enabled = true
+		solved_material.emission = Color("#5b9b70")
+		keypad_visual.material_override = solved_material
+	for i in range(mini(sequence_progress, sequence_visuals.size())):
+		var pad_material := StandardMaterial3D.new()
+		pad_material.albedo_color = Color("#a9d6b5")
+		pad_material.emission_enabled = true
+		pad_material.emission = Color("#5b9b70")
+		sequence_visuals[i].material_override = pad_material
+	for i in range(mini(activated_switches.size(), switch_visuals.size())):
+		if activated_switches[i]:
+			var active_material := StandardMaterial3D.new()
+			active_material.albedo_color = Color("#a9d6b5")
+			active_material.emission_enabled = true
+			active_material.emission = Color("#5b9b70")
+			active_material.emission_energy_multiplier = 1.2
+			switch_visuals[i].material_override = active_material
+	if room_number != 1:
+		return
+	room_one_note_seen = bool(state.get("room_one_note_seen", false))
+	room_one_first_drawer_open = bool(state.get("room_one_first_drawer_open", false))
+	room_one_frame_checked = bool(state.get("room_one_frame_checked", false))
+	room_one_clock_checked = bool(state.get("room_one_clock_checked", false))
+	room_one_drawer_one_open = bool(state.get("room_one_drawer_one_open", false))
+	room_one_drawer_two_open = bool(state.get("room_one_drawer_two_open", false))
+	room_one_paper_inspected = bool(state.get("room_one_paper_inspected", false))
+	room_one_final_key_found = bool(state.get("room_one_final_key_found", false))
+	room_one_cabinet_open = bool(state.get("room_one_cabinet_open", false))
+	room_one_cabinet_token_found = bool(state.get("room_one_cabinet_token_found", false))
+	room_one_code_input = str(state.get("room_one_code_input", ""))
+	room_one_code_solved = bool(state.get("room_one_code_solved", false))
+	if is_instance_valid(room_one_drawer_one) and room_one_drawer_one_open:
+		room_one_drawer_one.position.z = -0.35
+	if is_instance_valid(room_one_drawer_two) and room_one_drawer_two_open:
+		room_one_drawer_two.position.z = -0.35
+	var drawer_slip := room_root.get_node_or_null("RoomOne_DrawerSlip") as Label3D
+	if is_instance_valid(drawer_slip):
+		drawer_slip.visible = room_one_first_drawer_open
+		if room_one_paper_inspected:
+			drawer_slip.text = "FOLDED NOTE  /  ROOM 01"
+	if room_one_frame_checked:
+		for frame_index in range(1, 4):
+			var frame_node := room_root.get_node_or_null("RoomOne_Frame_%d" % frame_index) as MeshInstance3D
+			if is_instance_valid(frame_node):
+				frame_node.position.z = 8.48
+	if is_instance_valid(room_one_cabinet_hinge) and room_one_cabinet_open:
+		room_one_cabinet_hinge.rotation.y = deg_to_rad(-68.0)
+	if is_instance_valid(room_one_cabinet_light):
+		room_one_cabinet_light.visible = room_one_cabinet_open
+		room_one_cabinet_light.light_energy = 1.35 if room_one_cabinet_open else 0.0
+	var cabinet_token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
+	var token_visual := room_root.get_node_or_null("RoomOne_CabinetTokenVisual") as Node3D
+	if is_instance_valid(cabinet_token):
+		cabinet_token.visible = room_one_cabinet_open
+		if room_one_cabinet_token_found:
+			cabinet_token.text = "TOKEN  /  COLLECTED"
+	if is_instance_valid(token_visual):
+		token_visual.visible = room_one_cabinet_open and not room_one_cabinet_token_found
+		token_visual.position = Vector3(3.55, 1.45, -3.02)
+		token_visual.scale = Vector3.ONE if token_visual.visible else Vector3(0.15, 0.15, 0.15)
+	if is_instance_valid(room_one_code_display):
+		if room_one_code_solved:
+			room_one_code_display.text = "UNLOCKED"
+			room_one_code_display.modulate = Color("#a9d6b5")
+		else:
+			room_one_code_display.text = "LOCK  /  " + (room_one_code_input if room_one_code_input != "" else "----")
+	var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
+	var final_key_visual := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D
+	var key_zone := room_root.get_node_or_null("FinalKeyInteraction") as Area3D
+	if is_instance_valid(hidden_key):
+		hidden_key.visible = room_one_drawer_two_open and not room_one_final_key_found
+	if is_instance_valid(final_key_visual):
+		final_key_visual.visible = room_one_drawer_two_open and not room_one_final_key_found
+		final_key_visual.position = Vector3(-2.0, 0.68, -0.48)
+		final_key_visual.scale = Vector3.ONE if final_key_visual.visible else Vector3(0.12, 0.12, 0.12)
+	if is_instance_valid(room_one_final_key_light):
+		room_one_final_key_light.light_energy = 0.85 if room_one_drawer_two_open and not room_one_final_key_found else 0.0
+	if is_instance_valid(key_zone):
+		key_zone.monitorable = room_one_drawer_two_open and not room_one_final_key_found
+	if room_one_final_key_found:
+		card_status_label.text = "مفتاح الخروج: تم الحصول عليه"
+		card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
 
 func _save_progress() -> void:
 	var save_file := ConfigFile.new()
@@ -168,7 +301,10 @@ func _save_progress() -> void:
 	for completed_room in completed_rooms:
 		completed_text.append(str(completed_room))
 	save_file.set_value("progress", "current_room", room_number)
+	if not room_transition_in_progress and not exit_door_opening:
+		room_states[str(room_number)] = _capture_current_room_state()
 	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
+	save_file.set_value("room_states", "rooms", room_states)
 	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
 	save_file.set_value("settings", "camera_fov", camera_fov_value)
 	save_file.set_value("settings", "camera_shake", camera_shake_value)
@@ -2230,11 +2366,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			var room_one_digit := _get_key_digit(event)
 			if room_one_digit != "" and room_one_code_input.length() < 4:
 				room_one_code_input += room_one_digit
+				_save_progress()
 				if is_instance_valid(room_one_code_display):
 					room_one_code_display.text = "LOCK  /  " + room_one_code_input + "_"
 				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
 			elif event.keycode == KEY_BACKSPACE:
 				room_one_code_input = room_one_code_input.left(-1)
+				_save_progress()
 				if is_instance_valid(room_one_code_display):
 					room_one_code_display.text = "LOCK  /  " + (room_one_code_input if room_one_code_input != "" else "----")
 				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
@@ -2250,6 +2388,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						room_one_code_display.text = "TRY AGAIN"
 					message_label.text = "الرمز غير صحيح — راجع الورقة والساعة."
 				room_one_code_input = ""
+				_save_progress()
 				if not room_one_code_solved and is_instance_valid(room_one_code_display) and room_one_code_display.text == "TRY AGAIN":
 					room_one_code_display.text = "LOCK  /  ----"
 			elif event.keycode == KEY_E:
@@ -2263,9 +2402,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			var keypad_digit := _get_key_digit(event)
 			if keypad_digit != "" and keypad_input.length() < 4:
 				keypad_input += keypad_digit
+				_save_progress()
 				message_label.text = "الرمز: " + keypad_input
 			elif event.keycode == KEY_BACKSPACE:
 				keypad_input = keypad_input.left(-1)
+				_save_progress()
 				message_label.text = "الرمز: " + keypad_input
 			elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 				if keypad_input == keypad_code:
@@ -2279,6 +2420,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					message_label.text = "رمز غير صحيح — حاول مجدداً"
 				keypad_input = ""
+				_save_progress()
 				var keypad_message := message_label.text
 				await get_tree().create_timer(1.0).timeout
 				# Keep a newer interaction or keypad message visible.
@@ -2300,10 +2442,12 @@ func _interact_room_one(target_name: String = "") -> void:
 	if target_name == "المكتب والأدراج":
 		if not room_one_note_seen:
 			room_one_note_seen = true
+			_save_progress()
 			message_label.text = "وجدت أول دليل على المكتب. افحص الأدراج والساعة."
 		elif not room_one_first_drawer_open:
 			room_one_first_drawer_open = true
 			room_one_drawer_one_open = true
+			_save_progress()
 			var slip := room_root.get_node_or_null("RoomOne_DrawerSlip") as Label3D
 			if is_instance_valid(slip):
 				slip.visible = true
@@ -2319,6 +2463,7 @@ func _interact_room_one(target_name: String = "") -> void:
 			message_label.text = "فُتح الدرج الأول — افحص ما بداخله."
 		elif room_one_drawer_one_open and not room_one_paper_inspected:
 			room_one_paper_inspected = true
+			_save_progress()
 			var slip := room_root.get_node_or_null("RoomOne_DrawerSlip") as Label3D
 			if is_instance_valid(slip):
 				slip.text = "FOLDED NOTE  /  ROOM 01"
@@ -2334,6 +2479,7 @@ func _interact_room_one(target_name: String = "") -> void:
 				message_label.text = "لوحة الدرج مقفلة. أدخل الوقت من الورقة والساعة: 4 أرقام ثم Enter."
 			else:
 				room_one_drawer_two_open = true
+				_save_progress()
 				if is_instance_valid(room_one_drawer_two):
 					if is_instance_valid(room_one_drawer_two_tween):
 						room_one_drawer_two_tween.kill()
@@ -2375,6 +2521,7 @@ func _interact_room_one(target_name: String = "") -> void:
 		elif target_name == "مفتاح الخروج" and room_one_drawer_two_open and not room_one_final_key_found:
 			room_one_final_key_found = true
 			has_keycard = true
+			_save_progress()
 			var key_visual := room_root.get_node_or_null("RoomOne_FinalKeyVisual") as Node3D
 			var key_zone := room_root.get_node_or_null("FinalKeyInteraction") as Area3D
 			if is_instance_valid(key_zone):
@@ -2402,9 +2549,11 @@ func _interact_room_one(target_name: String = "") -> void:
 			message_label.text = "فحصت الدرجين. مفتاح الخروج أصبح معك."
 	elif target_name == "الساعة":
 		room_one_clock_checked = true
+		_save_progress()
 		message_label.text = "الساعة متوقفة عند 04:20. الورقة تطلب قراءة الساعات ثم الدقائق."
 	elif target_name.begins_with("الإطار "):
 		room_one_frame_checked = true
+		_save_progress()
 		var frame_number := int(target_name.get_slice(" ", 1))
 		var frame_node := room_root.get_node_or_null("RoomOne_Frame_%d" % frame_number) as MeshInstance3D
 		if is_instance_valid(frame_node):
@@ -2418,6 +2567,7 @@ func _interact_room_one(target_name: String = "") -> void:
 			message_label.text = "الخزانة مقفلة. أكمل أدلة الورقة والساعة والإطار أولاً."
 		elif not room_one_cabinet_open:
 			room_one_cabinet_open = true
+			_save_progress()
 			if is_instance_valid(room_one_cabinet_door) and is_instance_valid(room_one_cabinet_hinge):
 				if is_instance_valid(room_one_cabinet_door_tween):
 					room_one_cabinet_door_tween.kill()
@@ -2455,6 +2605,7 @@ func _interact_room_one(target_name: String = "") -> void:
 			message_label.text = "انفتحت الخزانة! يوجد غرض معدني في الداخل، افحصه."
 		elif not room_one_cabinet_token_found:
 			room_one_cabinet_token_found = true
+			_save_progress()
 			var token := room_root.get_node_or_null("RoomOne_CabinetToken") as Label3D
 			if is_instance_valid(token):
 				token.text = "TOKEN  /  COLLECTED"
@@ -2529,6 +2680,7 @@ func _try_open_door() -> void:
 			if player.global_position.distance_to(sequence_positions[i]) < 2.0:
 				if i + 1 == sequence_order[sequence_progress]:
 					sequence_progress += 1
+					_save_progress()
 					var pad_mat := StandardMaterial3D.new()
 					pad_mat.albedo_color = Color("#a9d6b5")
 					pad_mat.emission_enabled = true
@@ -2540,6 +2692,7 @@ func _try_open_door() -> void:
 						message_label.text = "ترتيب صحيح %d / %d" % [sequence_progress, sequence_order.size()]
 				else:
 					sequence_progress = 0
+					_save_progress()
 					for pad in sequence_visuals:
 						var reset_mat := StandardMaterial3D.new()
 						reset_mat.albedo_color = Color("#596574")
@@ -2554,6 +2707,7 @@ func _try_open_door() -> void:
 		for i in range(switch_positions.size()):
 			if not activated_switches[i] and player.global_position.distance_to(switch_positions[i]) < 2.0:
 				activated_switches[i] = true
+				_save_progress()
 				if i < switch_visuals.size():
 					var active_mat := StandardMaterial3D.new()
 					active_mat.albedo_color = Color("#a9d6b5")
