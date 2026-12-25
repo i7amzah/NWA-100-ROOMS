@@ -2090,8 +2090,6 @@ func _process(_delta: float) -> void:
 			hint_label.text = "اقترب من قفل الدرج الثاني لإدخال الرمز"
 	elif room_number == 1 and not has_keycard:
 		hint_label.text = "استكشف المكتب والساعة واللوحات والخزانة"
-	elif player.global_position.distance_to(door_body.global_position) < 4.5:
-		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
 	elif not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
 		hint_label.text = "اضغط E لالتقاط بطاقة الدخول"
 	elif has_keycard and keypad_visual != null and not keypad_solved and player.global_position.distance_to(keypad_position) < 2.5:
@@ -2116,6 +2114,8 @@ func _process(_delta: float) -> void:
 				near_switch = true
 				break
 		hint_label.text = "اضغط E لتفعيل المفتاح" if near_switch else "فعّل المفاتيح الثلاثة لفتح الباب"
+	elif player.global_position.distance_to(door_body.global_position) < 4.5:
+		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
 	else:
 		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
 
