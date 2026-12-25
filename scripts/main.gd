@@ -726,10 +726,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not room_one_code_solved and is_instance_valid(room_one_code_display) and room_one_code_display.text == "TRY AGAIN":
 					room_one_code_display.text = "LOCK  /  ----"
 			elif event.keycode == KEY_E:
-				_interact_room_one()
+				_interact_room_one(_get_look_interaction_name())
 		elif event.keycode == KEY_E:
 			if room_number == 1:
-				_interact_room_one()
+				_interact_room_one(_get_look_interaction_name())
 			else:
 				_try_open_door()
 		elif has_keycard and keypad_visual != null and not keypad_solved and is_instance_valid(player) and player.global_position.distance_to(keypad_position) < 2.5:
@@ -754,11 +754,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				await get_tree().create_timer(1.0).timeout
 				message_label.text = ""
 
-func _interact_room_one() -> void:
+func _get_look_interaction_name() -> String:
+	if not is_instance_valid(player) or not player.has_method("get_look_target"):
+		return ""
+	var target := player.get_look_target()
+	if target is Area3D and target.has_meta("interaction_name"):
+		return str(target.get_meta("interaction_name"))
+	return ""
+
+func _interact_room_one(target_name: String = "") -> void:
 	if not is_instance_valid(player):
 		return
 	var p := player.global_position
-	if p.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.3:
+	if target_name == "المكتب والأدراج":
 		if not room_one_note_seen:
 			room_one_note_seen = true
 			message_label.text = "وجدت أول دليل على المكتب. افحص الأدراج والساعة."
@@ -808,10 +816,10 @@ func _interact_room_one() -> void:
 			message_label.text = "حصلت على مفتاح الخروج. اتجه إلى الباب واضغط E."
 		else:
 			message_label.text = "فحصت الدرجين. مفتاح الخروج أصبح معك."
-	elif p.distance_to(Vector3(0.0, 3.9, 8.7)) < 3.0:
+	elif target_name == "الساعة":
 		room_one_clock_checked = true
 		message_label.text = "الساعة متوقفة عند 04:20. الورقة تطلب قراءة الساعات ثم الدقائق."
-	elif p.distance_to(Vector3(-3.6, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(0.0, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(3.6, 2.8, 8.7)) < 3.0:
+	elif target_name == "الإطارات":
 		room_one_frame_checked = true
 		var frame_node := room_root.get_node_or_null("RoomOne_Frame_1") as MeshInstance3D
 		if is_instance_valid(frame_node):
@@ -820,7 +828,7 @@ func _interact_room_one() -> void:
 			frame_tween.set_ease(Tween.EASE_OUT)
 			frame_tween.tween_property(frame_node, "position:z", 8.48, 0.3)
 		message_label.text = "الإطار تحرّك قليلاً — الدليل يؤكد أن الرمز من أربعة أرقام."
-	elif p.distance_to(Vector3(3.55, 1.3, -3.4)) < 2.5:
+	elif target_name == "الخزانة":
 		if not (room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked):
 			message_label.text = "الخزانة مقفلة. أكمل أدلة الورقة والساعة والإطار أولاً."
 		elif not room_one_cabinet_open:
