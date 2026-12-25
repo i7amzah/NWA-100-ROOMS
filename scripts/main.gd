@@ -34,6 +34,7 @@ var room_one_clock_checked := false
 var room_one_drawer_one: MeshInstance3D
 var room_one_drawer_two: MeshInstance3D
 var room_one_drawer_one_open := false
+var room_one_paper_inspected := false
 
 func _ready() -> void:
 	_load_progress()
@@ -322,6 +323,7 @@ func _create_room_one() -> void:
 	room_one_frame_checked = false
 	room_one_clock_checked = false
 	room_one_drawer_one_open = false
+	room_one_paper_inspected = false
 
 func _create_number_keypad() -> void:
 	keypad_input = ""
@@ -603,8 +605,20 @@ func _interact_room_one() -> void:
 				drawer_tween.set_ease(Tween.EASE_OUT)
 				drawer_tween.tween_property(room_one_drawer_one, "position:z", -0.35, 0.45)
 			message_label.text = "فُتح الدرج الأول — افحص ما بداخله."
+		elif room_one_drawer_one_open and not room_one_paper_inspected:
+			room_one_paper_inspected = true
+			var slip := room_root.get_node_or_null("RoomOne_DrawerSlip") as Label3D
+			if is_instance_valid(slip):
+				slip.text = "FOLDED NOTE  /  ROOM 01"
+			var camera := player.get_node_or_null("Camera3D") as Camera3D
+			if is_instance_valid(camera):
+				var zoom_tween := create_tween()
+				zoom_tween.tween_property(camera, "fov", 38.0, 0.35)
+				zoom_tween.tween_interval(1.8)
+				zoom_tween.tween_property(camera, "fov", 75.0, 0.45)
+			message_label.text = "قرّبت الورقة وفحصت طيّاتها. لا يظهر نص واضح بعد."
 		else:
-			message_label.text = "الدرج الأول مفتوح. الدرج الثاني يحتاج حلاً لاحقاً."
+			message_label.text = "الدرج الأول فارغ الآن. الدرج الثاني ما زال مغلقاً."
 	elif p.distance_to(Vector3(0.0, 3.9, 8.7)) < 3.0:
 		room_one_clock_checked = true
 		message_label.text = "الساعة متوقفة — تذكّر موضع العقارب كدليل للرمز."
