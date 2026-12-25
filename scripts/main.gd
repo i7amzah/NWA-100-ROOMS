@@ -2120,6 +2120,14 @@ func _process(_delta: float) -> void:
 	else:
 		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
 
+func _get_key_digit(event: InputEventKey) -> String:
+	if event.keycode >= KEY_0 and event.keycode <= KEY_9:
+		return str(event.keycode - KEY_0)
+	if event.keycode >= KEY_KP_0 and event.keycode <= KEY_KP_9:
+		return str(event.keycode - KEY_KP_0)
+	return ""
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	# Keep interactions and pause from interrupting the room handoff.
 	if room_transition_in_progress:
@@ -2138,8 +2146,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
 		if room_number == 1 and _is_near_room_one_code_lock() and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
-			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and room_one_code_input.length() < 4:
-				room_one_code_input += str(event.keycode - KEY_0)
+			var room_one_digit := _get_key_digit(event)
+			if room_one_digit != "" and room_one_code_input.length() < 4:
+				room_one_code_input += room_one_digit
 				if is_instance_valid(room_one_code_display):
 					room_one_code_display.text = "LOCK  /  " + room_one_code_input + "_"
 				message_label.text = "رمز الدرج الثاني: " + room_one_code_input
@@ -2170,8 +2179,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_try_open_door()
 		elif has_keycard and keypad_visual != null and not keypad_solved and is_instance_valid(player) and player.global_position.distance_to(keypad_position) < 2.5:
-			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and keypad_input.length() < 4:
-				keypad_input += str(event.keycode - KEY_0)
+			var keypad_digit := _get_key_digit(event)
+			if keypad_digit != "" and keypad_input.length() < 4:
+				keypad_input += keypad_digit
 				message_label.text = "الرمز: " + keypad_input
 			elif event.keycode == KEY_BACKSPACE:
 				keypad_input = keypad_input.left(-1)
