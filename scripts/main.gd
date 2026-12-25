@@ -2062,6 +2062,9 @@ func _pause_game() -> void:
 	pause_overlay.visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var initial_pause_focus := pause_overlay.find_child("MouseSensitivitySlider", true, false) as Control
+	if is_instance_valid(initial_pause_focus):
+		initial_pause_focus.call_deferred("grab_focus")
 
 func _resume_game() -> void:
 	if not game_paused:
