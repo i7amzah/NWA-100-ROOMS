@@ -2121,10 +2121,16 @@ func _process(_delta: float) -> void:
 		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
 
 func _get_key_digit(event: InputEventKey) -> String:
+	# Logical keycodes cover normal typing and numpad with NumLock enabled.
 	if event.keycode >= KEY_0 and event.keycode <= KEY_9:
 		return str(event.keycode - KEY_0)
 	if event.keycode >= KEY_KP_0 and event.keycode <= KEY_KP_9:
 		return str(event.keycode - KEY_KP_0)
+	# Physical keycodes also identify numpad digits when NumLock is disabled.
+	if event.physical_keycode >= KEY_0 and event.physical_keycode <= KEY_9:
+		return str(event.physical_keycode - KEY_0)
+	if event.physical_keycode >= KEY_KP_0 and event.physical_keycode <= KEY_KP_9:
+		return str(event.physical_keycode - KEY_KP_0)
 	return ""
 
 
