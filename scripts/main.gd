@@ -1431,6 +1431,42 @@ func _try_open_door() -> void:
 	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.95)
 	exit_door_tween.tween_callback(_complete_room_transition)
 
+func _play_doorway_footsteps() -> void:
+	if not is_instance_valid(player):
+		return
+	var sample_rate := 22050
+	var duration := 0.88
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	var step_times := [0.04, 0.27, 0.50, 0.73]
+	for i in range(sample_count):
+		var time := float(i) / float(sample_rate)
+		var footstep := 0.0
+		for step_time in step_times:
+			var local_time: float = time - float(step_time)
+			if local_time >= 0.0 and local_time < 0.16:
+				var envelope := exp(-local_time * 28.0)
+				var thump := sin(TAU * 72.0 * local_time) * 0.65
+				thump += sin(TAU * 118.0 * local_time) * 0.22
+				footstep += thump * envelope
+		var sample_value := int(clamp(footstep * 0.12, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, sample_value)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = pcm
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = "DoorwayFootsteps"
+	audio.stream = stream
+	audio.unit_size = 3.0
+	audio.max_distance = 12.0
+	audio.volume_db = -7.0
+	player.add_child(audio)
+	audio.finished.connect(audio.queue_free)
+	audio.play()
+
 func _play_exit_door_sound() -> void:
 	if not is_instance_valid(room_root):
 		return
@@ -1470,6 +1506,7 @@ func _complete_room_transition() -> void:
 	# Move the player through the opened doorway before changing rooms.
 	player.velocity = Vector3.ZERO
 	player.set_physics_process(false)
+	_play_doorway_footsteps()
 	var doorway_walk := create_tween()
 	doorway_walk.set_trans(Tween.TRANS_SINE)
 	doorway_walk.set_ease(Tween.EASE_IN_OUT)
