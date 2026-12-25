@@ -595,6 +595,23 @@ func _create_ui() -> void:
 	message_label.add_theme_font_size_override("font_size", 24)
 	layer.add_child(message_label)
 
+	var crosshair := Label.new()
+	crosshair.name = "InteractionCrosshair"
+	crosshair.text = "+"
+	crosshair.anchor_left = 0.5
+	crosshair.anchor_top = 0.5
+	crosshair.anchor_right = 0.5
+	crosshair.anchor_bottom = 0.5
+	crosshair.offset_left = -8
+	crosshair.offset_top = -15
+	crosshair.offset_right = 8
+	crosshair.offset_bottom = 15
+	crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	crosshair.add_theme_color_override("font_color", Color("#e2e6ec"))
+	crosshair.add_theme_font_size_override("font_size", 22)
+	layer.add_child(crosshair)
+
 func _is_near_room_one_code_lock() -> bool:
 	if not is_instance_valid(player):
 		return false
@@ -603,6 +620,10 @@ func _is_near_room_one_code_lock() -> bool:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
+	var look_target := player.get_look_target() if player.has_method("get_look_target") else null
+	var crosshair := get_node_or_null("HUD/InteractionCrosshair") as Label
+	if is_instance_valid(crosshair):
+		crosshair.modulate = Color("#a9d6b5") if look_target != null else Color("#e2e6ec")
 	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
 		if _is_near_room_one_code_lock():
 			hint_label.text = "أدخل رمز القفل: " + room_one_code_input + "  ثم Enter — Backspace للتصحيح"
