@@ -2097,6 +2097,10 @@ func _process(_delta: float) -> void:
 		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Keep interactions and pause from interrupting the room handoff.
+	if room_transition_in_progress:
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		if game_paused:
 			_resume_game()
@@ -2726,11 +2730,12 @@ func _complete_room_transition() -> void:
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	await get_tree().create_timer(0.25).timeout
 	_build_room()
+	# _build_room resets the flag; keep the new room locked until it is visible.
+	room_transition_in_progress = true
 	card_status_label.text = "بطاقة الدخول: غير موجودة"
 	card_status_label.add_theme_color_override("font_color", Color("#c5d0dc"))
 	player.position = Vector3(0, 0.05, 5.0)
 	player.velocity = Vector3.ZERO
-	player.set_physics_process(true)
 	message_label.text = "الغرفة %02d — ابحث عن البطاقة" % room_number
 
 	var fade_in := create_tween()
@@ -2738,6 +2743,11 @@ func _complete_room_transition() -> void:
 	fade_in.set_ease(Tween.EASE_IN_OUT)
 	fade_in.tween_property(transition_fade, "color:a", 0.0, 0.55)
 	await fade_in.finished
+	room_transition_in_progress = false
+	player.set_physics_process(true)
 
+	var arrival_message := message_label.text
 	await get_tree().create_timer(1.5).timeout
-	message_label.text = ""
+	# Do not erase a newer interaction message after the player starts exploring.
+	if message_label.text == arrival_message:
+		message_label.text = ""
