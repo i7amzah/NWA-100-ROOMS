@@ -61,6 +61,9 @@ var game_paused: bool = false
 var mouse_sensitivity_value: float = 0.0022
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
+var graphics_quality: int = 1
+var main_directional_light: DirectionalLight3D
+var graphics_quality_label: Label
 var sensitivity_value_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
@@ -95,10 +98,12 @@ func _load_progress() -> void:
 		mouse_sensitivity_value = 0.0022
 		audio_volume_value = 1.0
 		audio_muted = false
+		graphics_quality = 1
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
+	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -118,6 +123,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
+	save_file.set_value("settings", "graphics_quality", graphics_quality)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -137,11 +143,13 @@ func _setup_environment() -> void:
 	world.environment = environment
 	add_child(world)
 
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
-	light.light_color = Color("#dce3ec")
-	light.light_energy = 0.8
-	add_child(light)
+	main_directional_light = DirectionalLight3D.new()
+	main_directional_light.name = "MainDirectionalLight"
+	main_directional_light.rotation_degrees = Vector3(-48.0, -28.0, 0.0)
+	main_directional_light.light_color = Color("#dce3ec")
+	main_directional_light.light_energy = 0.8
+	add_child(main_directional_light)
+	_apply_graphics_quality()
 
 func _build_room() -> void:
 	if is_instance_valid(room_root):
@@ -1156,7 +1164,7 @@ func _create_ui() -> void:
 	pause_overlay.add_child(pause_center)
 
 	var pause_panel := PanelContainer.new()
-	pause_panel.custom_minimum_size = Vector2(440, 420)
+	pause_panel.custom_minimum_size = Vector2(440, 500)
 	var pause_style := StyleBoxFlat.new()
 	pause_style.bg_color = Color(0.035, 0.04, 0.05, 0.98)
 	pause_style.border_color = Color("#737d89")
@@ -1230,6 +1238,31 @@ func _create_ui() -> void:
 	volume_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	volume_slider.value_changed.connect(_on_master_volume_changed)
 	pause_content.add_child(volume_slider)
+
+	var graphics_title := Label.new()
+	graphics_title.text = "جودة الرسومات"
+	graphics_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	graphics_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(graphics_title)
+
+	var graphics_quality_option := OptionButton.new()
+	graphics_quality_option.name = "GraphicsQualityOption"
+	graphics_quality_option.add_item("منخفضة • بدون ظلال", 0)
+	graphics_quality_option.add_item("متوسطة • ظلال ناعمة", 1)
+	graphics_quality_option.add_item("عالية • ظلال أوضح", 2)
+	graphics_quality_option.select(graphics_quality)
+	graphics_quality_option.custom_minimum_size = Vector2(320, 36)
+	graphics_quality_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	graphics_quality_option.item_selected.connect(_on_graphics_quality_selected)
+	pause_content.add_child(graphics_quality_option)
+
+	graphics_quality_label = Label.new()
+	graphics_quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graphics_quality_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	graphics_quality_label.add_theme_font_size_override("font_size", 12)
+	graphics_quality_label.text = _graphics_quality_description()
+	pause_content.add_child(graphics_quality_label)
 
 	audio_mute_button = Button.new()
 	audio_mute_button.name = "AudioMuteButton"
@@ -1327,6 +1360,36 @@ func _on_mouse_sensitivity_changed(value: float) -> void:
 	if is_instance_valid(sensitivity_value_label):
 		sensitivity_value_label.text = "القيمة: %.4f" % mouse_sensitivity_value
 	_save_progress()
+
+func _graphics_quality_description() -> String:
+	match graphics_quality:
+		0:
+			return "إعداد اقتصادي للأجهزة الأضعف"
+		1:
+			return "توازن بين الأداء والمظهر"
+		_:
+			return "ظلال أوضح مع استهلاك أعلى قليلاً"
+
+func _on_graphics_quality_selected(index: int) -> void:
+	graphics_quality = clampi(index, 0, 2)
+	_apply_graphics_quality()
+	if is_instance_valid(graphics_quality_label):
+		graphics_quality_label.text = _graphics_quality_description()
+	_save_progress()
+
+func _apply_graphics_quality() -> void:
+	if not is_instance_valid(main_directional_light):
+		return
+	main_directional_light.shadow_enabled = graphics_quality > 0
+	if graphics_quality == 0:
+		main_directional_light.shadow_blur = 0.0
+		main_directional_light.shadow_bias = 0.06
+	elif graphics_quality == 1:
+		main_directional_light.shadow_blur = 0.35
+		main_directional_light.shadow_bias = 0.045
+	else:
+		main_directional_light.shadow_blur = 0.12
+		main_directional_light.shadow_bias = 0.03
 
 func _on_master_volume_changed(value: float) -> void:
 	audio_volume_value = clampf(value, 0.0, 1.0)
