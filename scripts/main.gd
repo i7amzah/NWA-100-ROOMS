@@ -1263,6 +1263,62 @@ func _create_ui() -> void:
 	completion_overlay.z_index = 110
 	layer.add_child(completion_overlay)
 
+	var completion_backdrop := ColorRect.new()
+	completion_backdrop.color = Color(0.008, 0.01, 0.014, 0.94)
+	completion_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion_overlay.add_child(completion_backdrop)
+
+	var completion_center := CenterContainer.new()
+	completion_center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion_overlay.add_child(completion_center)
+
+	var completion_panel := PanelContainer.new()
+	completion_panel.custom_minimum_size = Vector2(460, 300)
+	var completion_style := StyleBoxFlat.new()
+	completion_style.bg_color = Color(0.035, 0.04, 0.05, 0.99)
+	completion_style.border_color = Color("#737d89")
+	completion_style.set_border_width_all(2)
+	completion_style.set_corner_radius_all(14)
+	completion_style.content_margin_left = 32
+	completion_style.content_margin_right = 32
+	completion_style.content_margin_top = 30
+	completion_style.content_margin_bottom = 30
+	completion_panel.add_theme_stylebox_override("panel", completion_style)
+	completion_center.add_child(completion_panel)
+
+	var completion_content := VBoxContainer.new()
+	completion_content.alignment = BoxContainer.ALIGNMENT_CENTER
+	completion_content.add_theme_constant_override("separation", 18)
+	completion_panel.add_child(completion_content)
+
+	var completion_title := Label.new()
+	completion_title.text = "NWA  •  100 ROOMS"
+	completion_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_title.add_theme_color_override("font_color", Color("#ffffff"))
+	completion_title.add_theme_font_size_override("font_size", 30)
+	completion_content.add_child(completion_title)
+
+	var completion_message := Label.new()
+	completion_message.text = "أحسنت! لقد أكملت جميع الغرف المئة."
+	completion_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_message.add_theme_color_override("font_color", Color("#d5dce5"))
+	completion_message.add_theme_font_size_override("font_size", 19)
+	completion_content.add_child(completion_message)
+
+	var completion_progress := Label.new()
+	completion_progress.text = "100 / 100 غرفة مكتملة"
+	completion_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	completion_progress.add_theme_color_override("font_color", Color("#aeb8c4"))
+	completion_progress.add_theme_font_size_override("font_size", 16)
+	completion_content.add_child(completion_progress)
+
+	var completion_exit_button := Button.new()
+	completion_exit_button.text = "إنهاء اللعبة"
+	completion_exit_button.custom_minimum_size = Vector2(0, 44)
+	completion_exit_button.focus_mode = Control.FOCUS_ALL
+	completion_exit_button.pressed.connect(func() -> void: get_tree().quit())
+	completion_content.add_child(completion_exit_button)
+
 	pause_overlay = Control.new()
 	pause_overlay.name = "PauseOverlay"
 	pause_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
