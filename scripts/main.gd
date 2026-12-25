@@ -1577,6 +1577,7 @@ func _animate_exit_handle() -> void:
 func _swing_exit_door() -> void:
 	_play_exit_door_sound()
 	_animate_exit_frame_settle()
+	_emit_exit_frame_dust()
 	if is_instance_valid(room_exit_handle_pivot):
 		var handle_settle_tween := create_tween()
 		handle_settle_tween.set_trans(Tween.TRANS_SINE)
@@ -1611,6 +1612,37 @@ func _animate_exit_frame_settle() -> void:
 		frame_tween.tween_property(frame_part, "position:x", base_position.x - 0.006, 0.07)
 		frame_tween.set_ease(Tween.EASE_IN_OUT)
 		frame_tween.tween_property(frame_part, "position:x", base_position.x, 0.13)
+
+
+func _emit_exit_frame_dust() -> void:
+	# Two restrained dust puffs drift out from the lower sides of the frame.
+	var dust_material := StandardMaterial3D.new()
+	dust_material.albedo_color = Color(0.72, 0.77, 0.83, 0.34)
+	dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var dust_mesh := SphereMesh.new()
+	dust_mesh.radius = 0.018
+	dust_mesh.height = 0.036
+	dust_mesh.material = dust_material
+	for side_x in [-1.82, 1.82]:
+		var dust := CPUParticles3D.new()
+		dust.name = "ExitFrameDust"
+		dust.amount = 16
+		dust.lifetime = 0.7
+		dust.one_shot = true
+		dust.explosiveness = 0.88
+		dust.direction = Vector3(0.0, 0.18, 1.0)
+		dust.spread = 38.0
+		dust.gravity = Vector3(0.0, -0.22, 0.0)
+		dust.initial_velocity_min = 0.12
+		dust.initial_velocity_max = 0.42
+		dust.scale_amount_min = 0.45
+		dust.scale_amount_max = 1.25
+		dust.draw_pass_1 = dust_mesh
+		dust.position = Vector3(side_x, 1.15, -8.70)
+		room_root.add_child(dust)
+		dust.finished.connect(dust.queue_free)
+		dust.emitting = true
 
 
 func _play_exit_door_sound() -> void:
