@@ -62,6 +62,7 @@ var mouse_sensitivity_value: float = 0.0022
 var camera_fov_value: float = 75.0
 var camera_shake_value: float = 0.35
 var atmosphere_fog_value: float = 0.0045
+var screen_brightness_value: float = 1.0
 var room_environment: Environment
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
@@ -80,6 +81,7 @@ var sensitivity_value_label: Label
 var camera_fov_value_label: Label
 var camera_shake_value_label: Label
 var atmosphere_fog_value_label: Label
+var screen_brightness_value_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
 var exit_door_opening := false
@@ -116,6 +118,7 @@ func _load_progress() -> void:
 		camera_fov_value = 75.0
 		camera_shake_value = 0.35
 		atmosphere_fog_value = 0.0045
+		screen_brightness_value = 1.0
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
@@ -128,6 +131,7 @@ func _load_progress() -> void:
 	camera_fov_value = clampf(float(save_file.get_value("settings", "camera_fov", 75.0)), 60.0, 100.0)
 	camera_shake_value = clampf(float(save_file.get_value("settings", "camera_shake", 0.35)), 0.0, 1.0)
 	atmosphere_fog_value = clampf(float(save_file.get_value("settings", "atmosphere_fog", 0.0045)), 0.0, 0.025)
+	screen_brightness_value = clampf(float(save_file.get_value("settings", "screen_brightness", 1.0)), 0.5, 1.5)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
@@ -155,6 +159,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "camera_fov", camera_fov_value)
 	save_file.set_value("settings", "camera_shake", camera_shake_value)
 	save_file.set_value("settings", "atmosphere_fog", atmosphere_fog_value)
+	save_file.set_value("settings", "screen_brightness", screen_brightness_value)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
@@ -182,6 +187,8 @@ func _setup_environment() -> void:
 	environment.fog_enabled = atmosphere_fog_value > 0.0001
 	environment.fog_light_color = Color("#9aa8b8")
 	environment.fog_density = atmosphere_fog_value
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = screen_brightness_value
 	world.environment = environment
 	add_child(world)
 
@@ -1340,6 +1347,31 @@ func _create_ui() -> void:
 	atmosphere_fog_value_label.text = _atmosphere_fog_description()
 	pause_content.add_child(atmosphere_fog_value_label)
 
+	var brightness_title := Label.new()
+	brightness_title.text = "سطوع الصورة"
+	brightness_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	brightness_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	brightness_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(brightness_title)
+
+	var brightness_slider := HSlider.new()
+	brightness_slider.name = "ScreenBrightnessSlider"
+	brightness_slider.min_value = 0.5
+	brightness_slider.max_value = 1.5
+	brightness_slider.step = 0.05
+	brightness_slider.value = screen_brightness_value
+	brightness_slider.custom_minimum_size = Vector2(320, 24)
+	brightness_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	brightness_slider.value_changed.connect(_on_screen_brightness_changed)
+	pause_content.add_child(brightness_slider)
+
+	screen_brightness_value_label = Label.new()
+	screen_brightness_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	screen_brightness_value_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	screen_brightness_value_label.add_theme_font_size_override("font_size", 13)
+	screen_brightness_value_label.text = _screen_brightness_description()
+	pause_content.add_child(screen_brightness_value_label)
+
 	var volume_title := Label.new()
 	volume_title.text = "مستوى الصوت العام"
 	volume_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1574,6 +1606,22 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _screen_brightness_description() -> String:
+	return "سطوع الصورة: %d%%" % roundi(screen_brightness_value * 100.0)
+
+func _on_screen_brightness_changed(value: float) -> void:
+	screen_brightness_value = clampf(value, 0.5, 1.5)
+	_apply_screen_brightness()
+	if is_instance_valid(screen_brightness_value_label):
+		screen_brightness_value_label.text = _screen_brightness_description()
+	_save_progress()
+
+func _apply_screen_brightness() -> void:
+	if not is_instance_valid(room_environment):
+		return
+	room_environment.adjustment_enabled = true
+	room_environment.adjustment_brightness = screen_brightness_value
 
 func _atmosphere_fog_description() -> String:
 	if atmosphere_fog_value <= 0.0001:
