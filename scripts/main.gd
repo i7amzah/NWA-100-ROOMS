@@ -27,6 +27,10 @@ var sequence_positions: Array[Vector3] = []
 var sequence_visuals: Array[MeshInstance3D] = []
 var sequence_progress: int = 0
 var sequence_order: Array[int] = [2, 4, 1, 3]
+var room_one_note_seen := false
+var room_one_first_drawer_open := false
+var room_one_frame_checked := false
+var room_one_clock_checked := false
 
 func _ready() -> void:
 	_load_progress()
@@ -163,6 +167,9 @@ func _add_room_number_sign() -> void:
 
 func _create_keycard() -> void:
 	has_keycard = false
+	if room_number == 1:
+		_create_room_one()
+		return
 	var side := -1.0 if room_number % 2 == 0 else 1.0
 	var offset := float((room_number * 3) % 4) * 0.55
 	keycard_position = Vector3(side * (2.0 + offset), 0.75, -1.0 + float(room_number % 3) * 1.2)
@@ -195,6 +202,107 @@ func _create_keycard() -> void:
 	_create_room_switches()
 	_create_number_keypad()
 	_create_sequence_puzzle()
+
+func _create_room_one() -> void:
+	# Room 01 follows the approved reference layout: desk, chair, cabinet,
+	# framed pictures, rug and floor. Only the NWA grayscale palette is applied.
+	var rug := MeshInstance3D.new()
+	rug.name = "RoomOne_Rug"
+	var rug_mesh := BoxMesh.new()
+	rug_mesh.size = Vector3(4.8, 0.06, 3.6)
+	rug.mesh = rug_mesh
+	rug.position = Vector3(0.0, 0.035, 1.0)
+	var rug_mat := StandardMaterial3D.new()
+	rug_mat.albedo_color = Color("#252a31")
+	rug_mat.roughness = 1.0
+	rug.material_override = rug_mat
+	room_root.add_child(rug)
+
+	# Desk and two drawers.
+	_add_block("DeskTop", Vector3(-2.0, 1.15, -1.6), Vector3(3.2, 0.18, 1.35), Color("#424952"))
+	_add_block("DeskLeftLeg", Vector3(-3.35, 0.55, -1.6), Vector3(0.18, 1.1, 1.1), Color("#252a31"))
+	_add_block("DeskRightLeg", Vector3(-0.65, 0.55, -1.6), Vector3(0.18, 1.1, 1.1), Color("#252a31"))
+	_add_block("DeskDrawerOne", Vector3(-2.0, 0.86, -0.88), Vector3(1.25, 0.28, 0.12), Color("#626b76"), false)
+	_add_block("DeskDrawerTwo", Vector3(-2.0, 0.52, -0.88), Vector3(1.25, 0.28, 0.12), Color("#626b76"), false)
+	_add_block("DrawerHandleOne", Vector3(-2.0, 0.86, -0.79), Vector3(0.32, 0.06, 0.06), Color("#c5d0dc"), false)
+	_add_block("DrawerHandleTwo", Vector3(-2.0, 0.52, -0.79), Vector3(0.32, 0.06, 0.06), Color("#c5d0dc"), false)
+
+	# Chair beside the desk.
+	_add_block("ChairSeat", Vector3(-2.0, 0.62, 0.0), Vector3(1.0, 0.16, 0.9), Color("#30363e"))
+	_add_block("ChairBack", Vector3(-2.0, 1.15, 0.38), Vector3(1.0, 1.0, 0.14), Color("#30363e"))
+	for leg_x in [-2.38, -1.62]:
+		for leg_z in [-0.28, 0.28]:
+			_add_block("ChairLeg", Vector3(leg_x, 0.3, leg_z), Vector3(0.12, 0.6, 0.12), Color("#20252c"))
+
+	# Storage cabinet with visible shelves and books.
+	_add_block("CabinetBody", Vector3(3.55, 1.35, -3.4), Vector3(1.55, 2.7, 0.75), Color("#343a43"))
+	_add_block("CabinetShelfOne", Vector3(3.55, 0.72, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
+	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
+	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -2.99), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
+	for i in range(5):
+		var book := MeshInstance3D.new()
+		book.name = "CabinetBook_%d" % (i + 1)
+		var book_mesh := BoxMesh.new()
+		book_mesh.size = Vector3(0.18, 0.55 + float(i % 2) * 0.12, 0.32)
+		book.mesh = book_mesh
+		book.position = Vector3(3.05 + float(i) * 0.22, 1.05, -3.0)
+		var book_mat := StandardMaterial3D.new()
+		book_mat.albedo_color = Color("#626b76")
+		book.material_override = book_mat
+		room_root.add_child(book)
+
+	# Framed pictures on the back wall and a clock used by the room puzzle.
+	for i in range(3):
+		var frame := MeshInstance3D.new()
+		frame.name = "RoomOne_Frame_%d" % (i + 1)
+		var frame_mesh := BoxMesh.new()
+		frame_mesh.size = Vector3(1.35, 1.0, 0.12)
+		frame.mesh = frame_mesh
+		frame.position = Vector3(-3.6 + float(i) * 3.6, 2.8, 8.72)
+		var frame_mat := StandardMaterial3D.new()
+		frame_mat.albedo_color = Color("#aab3bf")
+		frame_mat.metallic = 0.35
+		frame.material_override = frame_mat
+		room_root.add_child(frame)
+		var picture := MeshInstance3D.new()
+		picture.name = "RoomOne_Picture_%d" % (i + 1)
+		var picture_mesh := BoxMesh.new()
+		picture_mesh.size = Vector3(1.12, 0.78, 0.035)
+		picture.mesh = picture_mesh
+		picture.position = Vector3(-3.6 + float(i) * 3.6, 2.8, 8.63)
+		var picture_mat := StandardMaterial3D.new()
+		picture_mat.albedo_color = Color("#3d444e")
+		picture.material_override = picture_mat
+		room_root.add_child(picture)
+
+	var clock := Label3D.new()
+	clock.name = "RoomOne_Clock"
+	clock.text = "NWA  /  CLOCK"
+	clock.position = Vector3(0.0, 4.0, 8.7)
+	clock.font_size = 32
+	clock.pixel_size = 0.01
+	clock.modulate = Color("#d5dce5")
+	clock.outline_size = 6
+	clock.outline_modulate = Color("#20252c")
+	room_root.add_child(clock)
+
+	# Evidence note on the desk; its content is intentionally a clue prompt,
+	# not a fabricated numeric solution.
+	var note := Label3D.new()
+	note.name = "RoomOne_DeskNote"
+	note.text = "THE LOST KEY"
+	note.position = Vector3(-2.0, 1.38, -1.55)
+	note.font_size = 28
+	note.pixel_size = 0.009
+	note.modulate = Color("#e2e6ec")
+	note.outline_size = 5
+	note.outline_modulate = Color("#20252c")
+	room_root.add_child(note)
+
+	room_one_note_seen = false
+	room_one_first_drawer_open = false
+	room_one_frame_checked = false
+	room_one_clock_checked = false
 
 func _create_number_keypad() -> void:
 	keypad_input = ""
@@ -398,7 +506,9 @@ func _create_ui() -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
-	if player.global_position.distance_to(door_body.global_position) < 4.5:
+	if room_number == 1 and not has_keycard:
+		hint_label.text = "استكشف المكتب والساعة واللوحات والخزانة"
+	elif player.global_position.distance_to(door_body.global_position) < 4.5:
 		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
 	elif not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
 		hint_label.text = "اضغط E لالتقاط بطاقة الدخول"
@@ -428,7 +538,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_E:
-			_try_open_door()
+			if room_number == 1:
+				_interact_room_one()
+			else:
+				_try_open_door()
 		elif has_keycard and keypad_visual != null and not keypad_solved and is_instance_valid(player) and player.global_position.distance_to(keypad_position) < 2.5:
 			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and keypad_input.length() < 4:
 				keypad_input += str(event.keycode - KEY_0)
@@ -450,6 +563,37 @@ func _unhandled_input(event: InputEvent) -> void:
 				keypad_input = ""
 				await get_tree().create_timer(1.0).timeout
 				message_label.text = ""
+
+func _interact_room_one() -> void:
+	if not is_instance_valid(player):
+		return
+	var p := player.global_position
+	if p.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.3:
+		if not room_one_note_seen:
+			room_one_note_seen = true
+			message_label.text = "وجدت أول دليل على المكتب. افحص الأدراج والساعة."
+		elif not room_one_first_drawer_open:
+			room_one_first_drawer_open = true
+			message_label.text = "فُتح الدرج الأول — الورقة المشفرة تحتاج إلى فحص."
+		else:
+			message_label.text = "المكتب: الدرج الثاني ما زال مغلقاً."
+	elif p.distance_to(Vector3(0.0, 3.9, 8.7)) < 3.0:
+		room_one_clock_checked = true
+		message_label.text = "الساعة متوقفة — تذكّر موضع العقارب كدليل للرمز."
+	elif p.distance_to(Vector3(-3.6, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(0.0, 2.8, 8.7)) < 3.0 or p.distance_to(Vector3(3.6, 2.8, 8.7)) < 3.0:
+		room_one_frame_checked = true
+		message_label.text = "تحققت من الإطار. هناك دليل صغير خلف اللوحة."
+	elif p.distance_to(Vector3(3.55, 1.3, -3.4)) < 2.5:
+		if room_one_frame_checked and room_one_clock_checked and room_one_first_drawer_open:
+			message_label.text = "الخزانة تحتوي على غرض مخفي، لكنك تحتاج لحل درج المكتب أولاً."
+		else:
+			message_label.text = "افحص ورقة المكتب والساعة واللوحة أولاً."
+	elif p.distance_to(door_body.global_position) < 4.5:
+		message_label.text = "الباب يحتاج المفتاح النهائي من لغز الغرفة."
+	else:
+		message_label.text = "اقترب من المكتب أو الساعة أو اللوحات أو الخزانة للتفاعل."
+	await get_tree().create_timer(1.8).timeout
+	message_label.text = ""
 
 func _try_open_door() -> void:
 	if not is_instance_valid(player):
