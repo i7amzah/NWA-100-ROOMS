@@ -8,6 +8,7 @@ const SAVE_PATH := "user://nwa_100_rooms_progress.cfg"
 var player: CharacterBody3D
 var door_body: StaticBody3D
 var room_exit_handle_pivot: Node3D
+var room_exit_frame_parts: Array[Node3D] = []
 var room_label: Label
 var card_status_label: Label
 var hint_label: Label
@@ -149,6 +150,32 @@ func _build_room() -> void:
 	_add_block("FrontWallRight", Vector3(4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), back_color)
 	_add_block("DoorHeader", Vector3(0, 4.85, -9), Vector3(4.8, 0.7, 0.35), back_color)
 	_add_block("AccentBand", Vector3(0, 0.18, -8.78), Vector3(11.2, 0.12, 0.08), Color("#9aa7b5"), false)
+
+	# Decorative, non-colliding trim around the exit opening; it gives the frame a subtle settling response.
+	room_exit_frame_parts.clear()
+	var frame_trim_material := StandardMaterial3D.new()
+	frame_trim_material.albedo_color = Color("#aeb8c5")
+	frame_trim_material.metallic = 0.72
+	frame_trim_material.roughness = 0.28
+	for frame_x in [-2.12, 2.12]:
+		var frame_side := MeshInstance3D.new()
+		frame_side.name = "ExitFrameSideTrim"
+		var frame_side_mesh := BoxMesh.new()
+		frame_side_mesh.size = Vector3(0.10, 3.82, 0.12)
+		frame_side.mesh = frame_side_mesh
+		frame_side.position = Vector3(frame_x, 1.9, -8.77)
+		frame_side.material_override = frame_trim_material
+		room_root.add_child(frame_side)
+		room_exit_frame_parts.append(frame_side)
+	var frame_top := MeshInstance3D.new()
+	frame_top.name = "ExitFrameTopTrim"
+	var frame_top_mesh := BoxMesh.new()
+	frame_top_mesh.size = Vector3(4.34, 0.10, 0.12)
+	frame_top.mesh = frame_top_mesh
+	frame_top.position = Vector3(0.0, 3.84, -8.77)
+	frame_top.material_override = frame_trim_material
+	room_root.add_child(frame_top)
+	room_exit_frame_parts.append(frame_top)
 
 	door_body = StaticBody3D.new()
 	door_body.name = "ExitDoor"
@@ -1549,6 +1576,7 @@ func _animate_exit_handle() -> void:
 
 func _swing_exit_door() -> void:
 	_play_exit_door_sound()
+	_animate_exit_frame_settle()
 	if is_instance_valid(room_exit_handle_pivot):
 		var handle_settle_tween := create_tween()
 		handle_settle_tween.set_trans(Tween.TRANS_SINE)
@@ -1568,6 +1596,21 @@ func _swing_exit_door() -> void:
 	exit_door_tween.set_ease(Tween.EASE_IN_OUT)
 	exit_door_tween.tween_property(door_body, "rotation:y", deg_to_rad(92.0), 0.16)
 	exit_door_tween.tween_callback(_complete_room_transition)
+
+
+func _animate_exit_frame_settle() -> void:
+	# A tiny lateral vibration, then a damped return to the original position.
+	for frame_part in room_exit_frame_parts:
+		if not is_instance_valid(frame_part):
+			continue
+		var base_position := frame_part.position
+		var frame_tween := create_tween()
+		frame_tween.set_trans(Tween.TRANS_SINE)
+		frame_tween.set_ease(Tween.EASE_OUT)
+		frame_tween.tween_property(frame_part, "position:x", base_position.x + 0.012, 0.045)
+		frame_tween.tween_property(frame_part, "position:x", base_position.x - 0.006, 0.07)
+		frame_tween.set_ease(Tween.EASE_IN_OUT)
+		frame_tween.tween_property(frame_part, "position:x", base_position.x, 0.13)
 
 
 func _play_exit_door_sound() -> void:
