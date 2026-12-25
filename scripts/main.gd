@@ -10,6 +10,7 @@ var door_body: StaticBody3D
 var room_exit_handle_pivot: Node3D
 var room_exit_frame_parts: Array[Node3D] = []
 var room_label: Label
+var progress_label: Label
 var card_status_label: Label
 var hint_label: Label
 var message_label: Label
@@ -1018,6 +1019,14 @@ func _create_ui() -> void:
 	room_label.add_theme_font_size_override("font_size", 19)
 	panel.add_child(room_label)
 
+	progress_label = Label.new()
+	progress_label.name = "CompletedRoomsLabel"
+	progress_label.position = Vector2(26, 88)
+	progress_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	progress_label.add_theme_font_size_override("font_size", 14)
+	layer.add_child(progress_label)
+	_update_progress_label()
+
 	card_status_label = Label.new()
 	card_status_label.anchor_left = 1.0
 	card_status_label.anchor_right = 1.0
@@ -1170,6 +1179,10 @@ func _create_ui() -> void:
 	completion_footer.add_theme_color_override("font_color", Color("#8e9aa8"))
 	completion_footer.add_theme_font_size_override("font_size", 15)
 	completion_content.add_child(completion_footer)
+
+func _update_progress_label() -> void:
+	if is_instance_valid(progress_label):
+		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
 
 func _show_completion_screen() -> void:
 	if is_instance_valid(completion_overlay):
@@ -1612,6 +1625,7 @@ func _try_open_door() -> void:
 		if not completed_rooms.has(100):
 			completed_rooms.append(100)
 		_save_progress()
+		_update_progress_label()
 		player.velocity = Vector3.ZERO
 		player.set_physics_process(false)
 		_show_completion_screen()
@@ -1868,6 +1882,7 @@ func _complete_room_transition() -> void:
 		door_body.queue_free()
 	if not completed_rooms.has(room_number):
 		completed_rooms.append(room_number)
+	_update_progress_label()
 	room_number += 1
 	exit_door_opening = false
 	exit_door_tween = null
