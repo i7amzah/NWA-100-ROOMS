@@ -46,6 +46,7 @@ var room_one_cabinet_hinge: Node3D
 var room_one_cabinet_door_tween: Tween
 var room_one_cabinet_light: OmniLight3D
 var room_one_token_tween: Tween
+var room_one_key_tween: Tween
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
 var room_one_code_solved := false
@@ -643,6 +644,7 @@ func _create_room_one() -> void:
 	hidden_key.name = "RoomOne_FinalKey"
 	hidden_key.text = "NWA  /  KEY"
 	hidden_key.position = Vector3(-2.0, 0.68, -0.48)
+	hidden_key.scale = Vector3(0.12, 0.12, 0.12)
 	hidden_key.font_size = 22
 	hidden_key.pixel_size = 0.009
 	hidden_key.modulate = Color("#e2e6ec")
@@ -1071,11 +1073,33 @@ func _interact_room_one(target_name: String = "") -> void:
 					room_one_drawer_two_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.12)
 				var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
 				if is_instance_valid(hidden_key):
+					if is_instance_valid(room_one_key_tween):
+						room_one_key_tween.kill()
+					var key_rest_position := Vector3(-2.0, 0.68, -0.48)
+					hidden_key.position = key_rest_position + Vector3(0, -0.14, 0)
+					hidden_key.scale = Vector3(0.12, 0.12, 0.12)
 					hidden_key.visible = true
+					room_one_key_tween = create_tween()
+					room_one_key_tween.set_parallel(true)
+					room_one_key_tween.set_trans(Tween.TRANS_BACK)
+					room_one_key_tween.set_ease(Tween.EASE_OUT)
+					room_one_key_tween.tween_property(hidden_key, "scale", Vector3.ONE, 0.5)
+					room_one_key_tween.tween_property(hidden_key, "position", key_rest_position, 0.5)
 				message_label.text = "انفتح الدرج الثاني! وجدت مفتاح الخروج بداخله."
 		elif room_one_drawer_two_open and not room_one_final_key_found:
 			room_one_final_key_found = true
 			has_keycard = true
+			var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
+			if is_instance_valid(hidden_key):
+				if is_instance_valid(room_one_key_tween):
+					room_one_key_tween.kill()
+				room_one_key_tween = create_tween()
+				room_one_key_tween.set_parallel(true)
+				room_one_key_tween.set_trans(Tween.TRANS_CUBIC)
+				room_one_key_tween.set_ease(Tween.EASE_IN)
+				room_one_key_tween.tween_property(hidden_key, "scale", Vector3.ZERO, 0.3)
+				room_one_key_tween.tween_property(hidden_key, "position", hidden_key.position + Vector3(0, 0.22, 0), 0.3)
+				room_one_key_tween.chain().tween_callback(func(): hidden_key.visible = false)
 			card_status_label.text = "مفتاح الخروج: تم الحصول عليه"
 			card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
 			message_label.text = "حصلت على مفتاح الخروج. اتجه إلى الباب واضغط E."
