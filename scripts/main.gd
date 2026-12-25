@@ -2152,9 +2152,9 @@ func _process(_delta: float) -> void:
 		if look_target is Area3D and look_target.has_meta("interaction_name"):
 			target_name = str(look_target.get_meta("interaction_name"))
 		if target_name == "مفتاح الخروج":
-				target_label.text = "E  •  اضغط لالتقاط مفتاح الخروج"
-			else:
-				target_label.text = "E  •  " + target_name if target_name != "" else ""
+			target_label.text = "E  •  اضغط لالتقاط مفتاح الخروج"
+		else:
+			target_label.text = "E  •  " + target_name if target_name != "" else ""
 	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
 		if _is_near_room_one_code_lock():
 			hint_label.text = "أدخل رمز القفل: " + room_one_code_input + "  ثم Enter — Backspace للتصحيح"
