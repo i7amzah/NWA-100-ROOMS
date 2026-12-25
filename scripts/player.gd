@@ -7,6 +7,7 @@ extends CharacterBody3D
 var gravity: float = 18.0
 var camera_pitch: float = 0.0
 var camera: Camera3D
+var interaction_ray: RayCast3D
 var body_collision: CollisionShape3D
 var is_crouching := false
 var standing_camera_height := 1.58
@@ -30,6 +31,15 @@ func _ready() -> void:
 	camera.position = Vector3(0, standing_camera_height, 0)
 	camera.current = true
 	add_child(camera)
+
+	interaction_ray = RayCast3D.new()
+	interaction_ray.name = "InteractionRay"
+	interaction_ray.target_position = Vector3(0, 0, -3.0)
+	interaction_ray.collision_mask = collision_mask
+	interaction_ray.collide_with_areas = true
+	interaction_ray.collide_with_bodies = true
+	interaction_ray.enabled = true
+	camera.add_child(interaction_ray)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -101,3 +111,19 @@ func _has_standing_clearance() -> bool:
 
 	var space_state := get_world_3d().direct_space_state
 	return space_state.intersect_shape(query, 8).is_empty()
+
+func get_look_target() -> Object:
+	if not is_instance_valid(interaction_ray):
+		return null
+	interaction_ray.force_raycast_update()
+	if interaction_ray.is_colliding():
+		return interaction_ray.get_collider()
+	return null
+
+func get_look_position() -> Vector3:
+	if not is_instance_valid(interaction_ray):
+		return Vector3.ZERO
+	interaction_ray.force_raycast_update()
+	if interaction_ray.is_colliding():
+		return interaction_ray.get_collision_point()
+	return Vector3.ZERO
