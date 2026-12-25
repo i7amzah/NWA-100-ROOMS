@@ -372,8 +372,8 @@ func _create_room_one() -> void:
 	# Small non-interactive props add scale and visual interest to unused shelves.
 	var cabinet_prop_mat := StandardMaterial3D.new()
 	cabinet_prop_mat.albedo_color = Color("#59636f")
-	cabinet_prop_mat.metallic = 0.42
-	cabinet_prop_mat.roughness = 0.46
+	cabinet_prop_mat.metallic = 0.58
+	cabinet_prop_mat.roughness = 0.32
 
 	var cabinet_case := MeshInstance3D.new()
 	cabinet_case.name = "CabinetTopStorageCase"
@@ -418,8 +418,8 @@ func _create_room_one() -> void:
 	# Fine interior shelf edging and concealed side supports (decorative, no collision).
 	var cabinet_trim_mat := StandardMaterial3D.new()
 	cabinet_trim_mat.albedo_color = Color("#aeb7c2")
-	cabinet_trim_mat.metallic = 0.62
-	cabinet_trim_mat.roughness = 0.34
+	cabinet_trim_mat.metallic = 0.82
+	cabinet_trim_mat.roughness = 0.2
 
 	for shelf_index in range(3):
 		var shelf_y := [0.72, 1.48, 2.22][shelf_index]
@@ -471,8 +471,8 @@ func _create_room_one() -> void:
 		# Small contrasting spine bands make each book visually distinct.
 		var spine_band_mat := StandardMaterial3D.new()
 		spine_band_mat.albedo_color = Color("#aeb7c2")
-		spine_band_mat.metallic = 0.28
-		spine_band_mat.roughness = 0.48
+		spine_band_mat.metallic = 0.58
+		spine_band_mat.roughness = 0.3
 		for band_index in range(2):
 			var spine_band := MeshInstance3D.new()
 			spine_band.name = "CabinetBookSpineBand_%d_%d" % [i + 1, band_index + 1]
