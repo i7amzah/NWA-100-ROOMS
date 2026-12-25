@@ -3,6 +3,8 @@ extends Node3D
 const PLAYER_SCRIPT := preload("res://scripts/player.gd")
 
 var room_number: int = 1
+var completed_rooms: Array[int] = []
+const SAVE_PATH := "user://nwa_100_rooms_progress.cfg"
 var player: CharacterBody3D
 var door_body: StaticBody3D
 var room_label: Label
@@ -27,11 +29,42 @@ var sequence_progress: int = 0
 var sequence_order: Array[int] = [2, 4, 1, 3]
 
 func _ready() -> void:
+	_load_progress()
 	_setup_environment()
 	_build_room()
 	_create_player()
 	_create_ui()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _load_progress() -> void:
+	var save_file := ConfigFile.new()
+	var error := save_file.load(SAVE_PATH)
+	if error != OK:
+		room_number = 1
+		completed_rooms.clear()
+		return
+	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
+	completed_rooms.clear()
+	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
+	for room_text in saved_rooms.split(",", false):
+		var parsed_room := room_text.to_int()
+		if parsed_room >= 1 and parsed_room <= 100 and not completed_rooms.has(parsed_room):
+			completed_rooms.append(parsed_room)
+
+func _save_progress() -> void:
+	var save_file := ConfigFile.new()
+	var completed_text := PackedStringArray()
+	for completed_room in completed_rooms:
+		completed_text.append(str(completed_room))
+	save_file.set_value("progress", "current_room", room_number)
+	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
+	var error := save_file.save(SAVE_PATH)
+	if error != OK:
+		push_warning("Could not save NWA 100 ROOMS progress.")
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_PREDELETE:
+		_save_progress()
 
 func _setup_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -503,8 +536,11 @@ func _try_open_door() -> void:
 		return
 
 	door_body.queue_free()
-	message_label.text = "تم فتح الباب"
+	if not completed_rooms.has(room_number):
+		completed_rooms.append(room_number)
 	room_number += 1
+	_save_progress()
+	message_label.text = "تم فتح الباب"
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	await get_tree().create_timer(0.65).timeout
 	_build_room()
