@@ -42,7 +42,7 @@ func _ready() -> void:
 	interaction_ray.target_position = Vector3(0, 0, -3.0)
 	interaction_ray.collision_mask = collision_mask
 	interaction_ray.collide_with_areas = true
-	interaction_ray.collide_with_bodies = true
+	interaction_ray.collide_with_bodies = false
 	interaction_ray.enabled = true
 	camera.add_child(interaction_ray)
 
