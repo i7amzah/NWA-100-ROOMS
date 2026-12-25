@@ -60,6 +60,7 @@ var pause_overlay: Control
 var game_paused: bool = false
 var mouse_sensitivity_value: float = 0.0022
 var camera_fov_value: float = 75.0
+var camera_shake_value: float = 0.35
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
 var graphics_quality: int = 1
@@ -75,6 +76,7 @@ var main_directional_light: DirectionalLight3D
 var graphics_quality_label: Label
 var sensitivity_value_label: Label
 var camera_fov_value_label: Label
+var camera_shake_value_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
 var exit_door_opening := false
@@ -109,6 +111,7 @@ func _load_progress() -> void:
 		completed_rooms.clear()
 		mouse_sensitivity_value = 0.0022
 		camera_fov_value = 75.0
+		camera_shake_value = 0.35
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
@@ -119,6 +122,7 @@ func _load_progress() -> void:
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	camera_fov_value = clampf(float(save_file.get_value("settings", "camera_fov", 75.0)), 60.0, 100.0)
+	camera_shake_value = clampf(float(save_file.get_value("settings", "camera_shake", 0.35)), 0.0, 1.0)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
@@ -144,6 +148,7 @@ func _save_progress() -> void:
 	save_file.set_value("progress", "completed_rooms", ",".join(completed_text))
 	save_file.set_value("settings", "mouse_sensitivity", mouse_sensitivity_value)
 	save_file.set_value("settings", "camera_fov", camera_fov_value)
+	save_file.set_value("settings", "camera_shake", camera_shake_value)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
@@ -1050,6 +1055,7 @@ func _create_player() -> void:
 	player.set_script(PLAYER_SCRIPT)
 	player.set("mouse_sensitivity", mouse_sensitivity_value)
 	player.set("camera_fov", camera_fov_value)
+	player.set("camera_shake_strength", camera_shake_value)
 	player.position = Vector3(0, 0.05, 5.0)
 	add_child(player)
 
@@ -1273,6 +1279,31 @@ func _create_ui() -> void:
 	camera_fov_value_label.add_theme_font_size_override("font_size", 13)
 	camera_fov_value_label.text = "مجال الرؤية: %d°" % roundi(camera_fov_value)
 	pause_content.add_child(camera_fov_value_label)
+
+	var shake_title := Label.new()
+	shake_title.text = "اهتزاز الكاميرا أثناء الحركة"
+	shake_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shake_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	shake_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(shake_title)
+
+	var shake_slider := HSlider.new()
+	shake_slider.name = "CameraShakeSlider"
+	shake_slider.min_value = 0.0
+	shake_slider.max_value = 1.0
+	shake_slider.step = 0.05
+	shake_slider.value = camera_shake_value
+	shake_slider.custom_minimum_size = Vector2(320, 24)
+	shake_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shake_slider.value_changed.connect(_on_camera_shake_changed)
+	pause_content.add_child(shake_slider)
+
+	camera_shake_value_label = Label.new()
+	camera_shake_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camera_shake_value_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	camera_shake_value_label.add_theme_font_size_override("font_size", 13)
+	camera_shake_value_label.text = _camera_shake_description()
+	pause_content.add_child(camera_shake_value_label)
 
 	var volume_title := Label.new()
 	volume_title.text = "مستوى الصوت العام"
@@ -1508,6 +1539,19 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _camera_shake_description() -> String:
+	if camera_shake_value <= 0.01:
+		return "اهتزاز الكاميرا: متوقف"
+	return "قوة الاهتزاز: %d%%" % roundi(camera_shake_value * 100.0)
+
+func _on_camera_shake_changed(value: float) -> void:
+	camera_shake_value = clampf(value, 0.0, 1.0)
+	if is_instance_valid(player):
+		player.set("camera_shake_strength", camera_shake_value)
+	if is_instance_valid(camera_shake_value_label):
+		camera_shake_value_label.text = _camera_shake_description()
+	_save_progress()
 
 func _on_camera_fov_changed(value: float) -> void:
 	camera_fov_value = clampf(value, 60.0, 100.0)
