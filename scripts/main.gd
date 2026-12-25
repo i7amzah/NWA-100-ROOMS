@@ -110,7 +110,7 @@ func _create_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
 	player.set_script(PLAYER_SCRIPT)
-	player.position = Vector3(0, 1.05, 5.0)
+	player.position = Vector3(0, 0.05, 5.0)
 	add_child(player)
 
 func _create_ui() -> void:
@@ -194,7 +194,7 @@ func _try_open_door() -> void:
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	await get_tree().create_timer(0.65).timeout
 	_build_room()
-	player.position = Vector3(0, 1.05, 5.0)
+	player.position = Vector3(0, 0.05, 5.0)
 	message_label.text = "الغرفة %02d" % room_number
 	await get_tree().create_timer(1.2).timeout
 	message_label.text = ""
