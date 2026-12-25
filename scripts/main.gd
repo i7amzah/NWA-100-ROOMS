@@ -33,6 +33,8 @@ var room_one_frame_checked := false
 var room_one_clock_checked := false
 var room_one_drawer_one: MeshInstance3D
 var room_one_drawer_two: MeshInstance3D
+var room_one_drawer_one_tween: Tween
+var room_one_drawer_two_tween: Tween
 var room_one_drawer_one_open := false
 var room_one_drawer_two_open := false
 var room_one_paper_inspected := false
@@ -1032,10 +1034,14 @@ func _interact_room_one(target_name: String = "") -> void:
 			if is_instance_valid(slip):
 				slip.visible = true
 			if is_instance_valid(room_one_drawer_one):
-				var drawer_tween := create_tween()
-				drawer_tween.set_trans(Tween.TRANS_QUAD)
-				drawer_tween.set_ease(Tween.EASE_OUT)
-				drawer_tween.tween_property(room_one_drawer_one, "position:z", -0.35, 0.45)
+				if is_instance_valid(room_one_drawer_one_tween):
+					room_one_drawer_one_tween.kill()
+				room_one_drawer_one_tween = create_tween()
+				room_one_drawer_one_tween.set_trans(Tween.TRANS_CUBIC)
+				room_one_drawer_one_tween.set_ease(Tween.EASE_OUT)
+				room_one_drawer_one_tween.tween_property(room_one_drawer_one, "position:z", -0.28, 0.38)
+				room_one_drawer_one_tween.set_trans(Tween.TRANS_SINE)
+				room_one_drawer_one_tween.tween_property(room_one_drawer_one, "position:z", -0.35, 0.12)
 			message_label.text = "فُتح الدرج الأول — افحص ما بداخله."
 		elif room_one_drawer_one_open and not room_one_paper_inspected:
 			room_one_paper_inspected = true
@@ -1055,10 +1061,14 @@ func _interact_room_one(target_name: String = "") -> void:
 			else:
 				room_one_drawer_two_open = true
 				if is_instance_valid(room_one_drawer_two):
-					var second_tween := create_tween()
-					second_tween.set_trans(Tween.TRANS_QUAD)
-					second_tween.set_ease(Tween.EASE_OUT)
-					second_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.45)
+					if is_instance_valid(room_one_drawer_two_tween):
+						room_one_drawer_two_tween.kill()
+					room_one_drawer_two_tween = create_tween()
+					room_one_drawer_two_tween.set_trans(Tween.TRANS_CUBIC)
+					room_one_drawer_two_tween.set_ease(Tween.EASE_OUT)
+					room_one_drawer_two_tween.tween_property(room_one_drawer_two, "position:z", -0.28, 0.38)
+					room_one_drawer_two_tween.set_trans(Tween.TRANS_SINE)
+					room_one_drawer_two_tween.tween_property(room_one_drawer_two, "position:z", -0.35, 0.12)
 				var hidden_key := room_root.get_node_or_null("RoomOne_FinalKey") as Label3D
 				if is_instance_valid(hidden_key):
 					hidden_key.visible = true
