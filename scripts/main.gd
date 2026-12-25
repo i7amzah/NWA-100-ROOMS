@@ -1464,8 +1464,17 @@ func _play_exit_door_sound() -> void:
 	audio.play()
 
 func _complete_room_transition() -> void:
-	if not is_instance_valid(door_body) or not is_instance_valid(transition_fade):
+	if not is_instance_valid(door_body) or not is_instance_valid(transition_fade) or not is_instance_valid(player):
 		return
+
+	# Move the player through the opened doorway before changing rooms.
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(false)
+	var doorway_walk := create_tween()
+	doorway_walk.set_trans(Tween.TRANS_SINE)
+	doorway_walk.set_ease(Tween.EASE_IN_OUT)
+	doorway_walk.tween_property(player, "global_position", Vector3(0.0, 0.05, -7.7), 0.85)
+	await doorway_walk.finished
 
 	var fade_out := create_tween()
 	fade_out.set_trans(Tween.TRANS_SINE)
@@ -1488,6 +1497,8 @@ func _complete_room_transition() -> void:
 	card_status_label.text = "بطاقة الدخول: غير موجودة"
 	card_status_label.add_theme_color_override("font_color", Color("#c5d0dc"))
 	player.position = Vector3(0, 0.05, 5.0)
+	player.velocity = Vector3.ZERO
+	player.set_physics_process(true)
 	message_label.text = "الغرفة %02d — ابحث عن البطاقة" % room_number
 
 	var fade_in := create_tween()
