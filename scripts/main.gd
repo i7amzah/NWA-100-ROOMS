@@ -368,6 +368,52 @@ func _create_room_one() -> void:
 	_add_block("CabinetShelfTwo", Vector3(3.55, 1.48, -3.4), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 	_add_block("CabinetShelfThree", Vector3(3.55, 2.22, -3.4), Vector3(1.35, 0.09, 0.08), Color("#8993a0"), false)
 
+	# Small non-interactive props add scale and visual interest to unused shelves.
+	var cabinet_prop_mat := StandardMaterial3D.new()
+	cabinet_prop_mat.albedo_color = Color("#59636f")
+	cabinet_prop_mat.metallic = 0.42
+	cabinet_prop_mat.roughness = 0.46
+
+	var cabinet_case := MeshInstance3D.new()
+	cabinet_case.name = "CabinetTopStorageCase"
+	var cabinet_case_mesh := BoxMesh.new()
+	cabinet_case_mesh.size = Vector3(0.42, 0.24, 0.34)
+	cabinet_case.mesh = cabinet_case_mesh
+	cabinet_case.position = Vector3(3.88, 2.39, -3.42)
+	cabinet_case.material_override = cabinet_prop_mat
+	room_root.add_child(cabinet_case)
+
+	var cabinet_case_lid := MeshInstance3D.new()
+	cabinet_case_lid.name = "CabinetTopStorageCaseLid"
+	var cabinet_case_lid_mesh := BoxMesh.new()
+	cabinet_case_lid_mesh.size = Vector3(0.44, 0.035, 0.36)
+	cabinet_case_lid.mesh = cabinet_case_lid_mesh
+	cabinet_case_lid.position = Vector3(3.88, 2.525, -3.42)
+	cabinet_case_lid.material_override = cabinet_trim_mat
+	room_root.add_child(cabinet_case_lid)
+
+	var cabinet_canister := MeshInstance3D.new()
+	cabinet_canister.name = "CabinetLowerCanister"
+	var cabinet_canister_mesh := CylinderMesh.new()
+	cabinet_canister_mesh.top_radius = 0.105
+	cabinet_canister_mesh.bottom_radius = 0.12
+	cabinet_canister_mesh.height = 0.32
+	cabinet_canister.mesh = cabinet_canister_mesh
+	cabinet_canister.position = Vector3(3.12, 0.925, -3.42)
+	cabinet_canister.material_override = cabinet_prop_mat
+	room_root.add_child(cabinet_canister)
+
+	var cabinet_canister_lid := MeshInstance3D.new()
+	cabinet_canister_lid.name = "CabinetLowerCanisterLid"
+	var cabinet_canister_lid_mesh := CylinderMesh.new()
+	cabinet_canister_lid_mesh.top_radius = 0.115
+	cabinet_canister_lid_mesh.bottom_radius = 0.115
+	cabinet_canister_lid_mesh.height = 0.035
+	cabinet_canister_lid.mesh = cabinet_canister_lid_mesh
+	cabinet_canister_lid.position = Vector3(3.12, 1.105, -3.42)
+	cabinet_canister_lid.material_override = cabinet_trim_mat
+	room_root.add_child(cabinet_canister_lid)
+
 	# Fine interior shelf edging and concealed side supports (decorative, no collision).
 	var cabinet_trim_mat := StandardMaterial3D.new()
 	cabinet_trim_mat.albedo_color = Color("#aeb7c2")
