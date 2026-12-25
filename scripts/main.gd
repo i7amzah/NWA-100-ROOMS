@@ -595,11 +595,19 @@ func _create_ui() -> void:
 	message_label.add_theme_font_size_override("font_size", 24)
 	layer.add_child(message_label)
 
+func _is_near_room_one_code_lock() -> bool:
+	if not is_instance_valid(player):
+		return false
+	return player.global_position.distance_to(Vector3(-1.65, 1.0, -0.9)) < 2.0
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
-	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved and player.global_position.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.8:
-		hint_label.text = "أدخل رمز الساعة: " + room_one_code_input + "  ثم Enter"
+	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
+		if _is_near_room_one_code_lock():
+			hint_label.text = "أدخل رمز القفل: " + room_one_code_input + "  ثم Enter — Backspace للتصحيح"
+		else:
+			hint_label.text = "اقترب من قفل الدرج الثاني لإدخال الرمز"
 	elif room_number == 1 and not has_keycard:
 		hint_label.text = "استكشف المكتب والساعة واللوحات والخزانة"
 	elif player.global_position.distance_to(door_body.global_position) < 4.5:
@@ -631,7 +639,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event is InputEventKey and event.pressed and not event.echo:
-		if room_number == 1 and is_instance_valid(player) and player.global_position.distance_to(Vector3(-2.0, 1.0, -1.6)) < 2.8 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
+		if room_number == 1 and _is_near_room_one_code_lock() and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
 			if event.keycode >= KEY_0 and event.keycode <= KEY_9 and room_one_code_input.length() < 4:
 				room_one_code_input += str(event.keycode - KEY_0)
 				if is_instance_valid(room_one_code_display):
