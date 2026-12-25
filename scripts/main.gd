@@ -406,9 +406,35 @@ func _create_room_one() -> void:
 		book.mesh = book_mesh
 		book.position = Vector3(3.05 + float(i) * 0.22, 1.05, -3.0)
 		var book_mat := StandardMaterial3D.new()
-		book_mat.albedo_color = Color("#626b76")
+		var book_colors := [Color("#414a56"), Color("#596575"), Color("#343d48"), Color("#68717d"), Color("#4b5663")]
+		book_mat.albedo_color = book_colors[i]
+		book_mat.roughness = 0.82
 		book.material_override = book_mat
 		room_root.add_child(book)
+
+		# Small contrasting spine bands make each book visually distinct.
+		var spine_band_mat := StandardMaterial3D.new()
+		spine_band_mat.albedo_color = Color("#aeb7c2")
+		spine_band_mat.metallic = 0.28
+		spine_band_mat.roughness = 0.48
+		for band_index in range(2):
+			var spine_band := MeshInstance3D.new()
+			spine_band.name = "CabinetBookSpineBand_%d_%d" % [i + 1, band_index + 1]
+			var band_mesh := BoxMesh.new()
+			band_mesh.size = Vector3(0.13, 0.025, 0.012)
+			spine_band.mesh = band_mesh
+			spine_band.position = book.position + Vector3(0.0, -0.17 + float(band_index) * 0.34, 0.166)
+			spine_band.material_override = spine_band_mat
+			room_root.add_child(spine_band)
+
+		var spine_label := MeshInstance3D.new()
+		spine_label.name = "CabinetBookSpineLabel_%d" % (i + 1)
+		var spine_label_mesh := BoxMesh.new()
+		spine_label_mesh.size = Vector3(0.085, 0.07, 0.014)
+		spine_label.mesh = spine_label_mesh
+		spine_label.position = book.position + Vector3(0.0, 0.035, 0.168)
+		spine_label.material_override = spine_band_mat
+		room_root.add_child(spine_label)
 
 	# Framed pictures on the back wall and a clock used by the room puzzle.
 	for i in range(3):
