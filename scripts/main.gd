@@ -217,6 +217,8 @@ func _restore_current_room_state() -> void:
 		solved_material.emission_enabled = true
 		solved_material.emission = Color("#5b9b70")
 		keypad_visual.material_override = solved_material
+	elif keypad_input != "" and is_instance_valid(message_label):
+		message_label.text = "الرمز: " + keypad_input
 	for progress_index in range(mini(sequence_progress, sequence_order.size())):
 		var completed_pad_index := int(sequence_order[progress_index]) - 1
 		if completed_pad_index < 0 or completed_pad_index >= sequence_visuals.size():
