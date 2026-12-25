@@ -151,11 +151,13 @@ func _build_room() -> void:
 
 	door_body = StaticBody3D.new()
 	door_body.name = "ExitDoor"
-	door_body.position = Vector3(0, 1.9, -9)
+	# Place the body at the left edge so its rotation swings around a hinge.
+	door_body.position = Vector3(-2.0, 1.9, -9)
 	var door_mesh := MeshInstance3D.new()
 	var box := BoxMesh.new()
 	box.size = Vector3(4.0, 3.8, 0.25)
 	door_mesh.mesh = box
+	door_mesh.position.x = 2.0
 	var material := StandardMaterial3D.new()
 	material.albedo_color = Color("#777f8a")
 	material.metallic = 0.45
@@ -166,7 +168,23 @@ func _build_room() -> void:
 	var door_shape := BoxShape3D.new()
 	door_shape.size = Vector3(4.0, 3.8, 0.25)
 	door_collision.shape = door_shape
+	door_collision.position.x = 2.0
 	door_body.add_child(door_collision)
+
+	var hinge_material := StandardMaterial3D.new()
+	hinge_material.albedo_color = Color("#aeb8c5")
+	hinge_material.metallic = 0.88
+	hinge_material.roughness = 0.2
+	for hinge_y in [-1.25, 0.0, 1.25]:
+		var hinge_barrel := MeshInstance3D.new()
+		var hinge_mesh := CylinderMesh.new()
+		hinge_mesh.top_radius = 0.075
+		hinge_mesh.bottom_radius = 0.075
+		hinge_mesh.height = 0.42
+		hinge_barrel.mesh = hinge_mesh
+		hinge_barrel.position = Vector3(0.07, hinge_y, 0.17)
+		hinge_barrel.material_override = hinge_material
+		door_body.add_child(hinge_barrel)
 	room_root.add_child(door_body)
 
 	_add_block("CenterPanel", Vector3(0, 1.4, -8.72), Vector3(1.2, 1.5, 0.08), Color("#20252c"), false)
@@ -1471,17 +1489,25 @@ func _play_exit_door_sound() -> void:
 	if not is_instance_valid(room_root):
 		return
 	var sample_rate := 22050
-	var duration := 0.9
+	var duration := 1.05
 	var sample_count := int(sample_rate * duration)
 	var pcm := PackedByteArray()
 	pcm.resize(sample_count * 2)
 	for i in range(sample_count):
 		var t := float(i) / float(sample_rate)
 		var progress := t / duration
-		var envelope := sin(PI * progress) * (1.0 - progress * 0.35)
-		var frequency := lerp(105.0, 58.0, progress)
-		var tone := sin(TAU * frequency * t) * 0.65 + sin(TAU * frequency * 1.48 * t) * 0.2
-		var value := int(clamp(tone * envelope * 0.22, -1.0, 1.0) * 32767.0)
+		var latch_envelope := exp(-t * 38.0)
+		var latch := sin(TAU * 920.0 * t) * latch_envelope * 0.18
+		var creak_start := maxf(0.0, t - 0.08)
+		var creak_envelope := 0.0
+		if t >= 0.08:
+			creak_envelope = pow(sin(PI * clamp((t - 0.08) / 0.97, 0.0, 1.0)), 0.7)
+		var scrape_frequency := 82.0 + 19.0 * sin(TAU * 1.7 * progress)
+		var scrape := sin(TAU * scrape_frequency * creak_start)
+		scrape += sin(TAU * scrape_frequency * 1.63 * creak_start) * 0.38
+		scrape += sin(TAU * 214.0 * creak_start) * 0.12
+		var noise := sin(TAU * 1371.0 * t) * sin(TAU * 37.0 * t) * 0.035
+		var value := int(clamp(latch + scrape * creak_envelope * 0.19 + noise * creak_envelope, -1.0, 1.0) * 32767.0)
 		pcm.encode_s16(i * 2, value)
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
@@ -1489,12 +1515,12 @@ func _play_exit_door_sound() -> void:
 	stream.stereo = false
 	stream.data = pcm
 	var audio := AudioStreamPlayer3D.new()
-	audio.name = "ExitDoorOpeningSound"
+	audio.name = "ExitDoorHingeCreak"
 	audio.stream = stream
-	audio.position = Vector3(0, 1.8, -9)
+	audio.position = Vector3(-2.0, 1.9, -9)
 	audio.unit_size = 4.0
 	audio.max_distance = 18.0
-	audio.volume_db = -3.0
+	audio.volume_db = -5.0
 	room_root.add_child(audio)
 	audio.finished.connect(audio.queue_free)
 	audio.play()
