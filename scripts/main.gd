@@ -435,6 +435,17 @@ func _create_keycard() -> void:
 	_create_number_keypad()
 	_create_sequence_puzzle()
 
+func _add_room_one_clue_light(light_name: String, light_position: Vector3, energy: float, light_range: float) -> void:
+	var clue_light := OmniLight3D.new()
+	clue_light.name = light_name
+	clue_light.position = light_position
+	clue_light.light_color = Color("#dce6f2")
+	clue_light.light_energy = energy
+	clue_light.omni_range = light_range
+	clue_light.omni_attenuation = 1.4
+	clue_light.shadow_enabled = false
+	room_root.add_child(clue_light)
+
 func _create_room_one() -> void:
 	# Room 01 follows the approved reference layout: desk, chair, cabinet,
 	# framed pictures, rug and floor. Only the NWA grayscale palette is applied.
@@ -743,6 +754,7 @@ func _create_room_one() -> void:
 	clock.outline_size = 6
 	clock.outline_modulate = Color("#20252c")
 	room_root.add_child(clock)
+	_add_room_one_clue_light("RoomOne_ClockClueLight", Vector3(0.0, 4.75, 7.0), 0.42, 2.8)
 
 	# Evidence note on the desk; its content is intentionally a clue prompt,
 	# not a fabricated numeric solution.
@@ -756,6 +768,7 @@ func _create_room_one() -> void:
 	note.outline_size = 5
 	note.outline_modulate = Color("#20252c")
 	room_root.add_child(note)
+	_add_room_one_clue_light("RoomOne_DeskClueLight", Vector3(-2.0, 2.0, -1.5), 0.32, 1.9)
 
 	# Hidden evidence slip revealed when the first drawer is opened.
 	var drawer_slip := Label3D.new()
