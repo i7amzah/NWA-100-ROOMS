@@ -1997,6 +1997,17 @@ func _is_near_room_one_code_lock() -> bool:
 		return false
 	return player.global_position.distance_to(Vector3(-1.65, 1.0, -0.9)) < 2.0
 
+func _play_key_pickup_hud_pulse() -> void:
+	if not is_instance_valid(card_status_label):
+		return
+	card_status_label.pivot_offset = card_status_label.size * 0.5
+	card_status_label.scale = Vector2.ONE
+	var pulse := create_tween()
+	pulse.set_trans(Tween.TRANS_SINE)
+	pulse.set_ease(Tween.EASE_OUT)
+	pulse.tween_property(card_status_label, "scale", Vector2(1.12, 1.12), 0.12)
+	pulse.tween_property(card_status_label, "scale", Vector2.ONE, 0.28)
+
 func _play_room_one_key_sound(is_collecting: bool) -> void:
 	if not is_instance_valid(room_root):
 		return
@@ -2263,6 +2274,7 @@ func _interact_room_one(target_name: String = "") -> void:
 				key_light_fade.tween_property(room_one_final_key_light, "light_energy", 0.0, 0.3)
 			card_status_label.text = "مفتاح الخروج: تم الحصول عليه"
 			card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
+			_play_key_pickup_hud_pulse()
 			message_label.text = "حصلت على مفتاح الخروج. اتجه إلى الباب واضغط E."
 		else:
 			message_label.text = "فحصت الدرجين. مفتاح الخروج أصبح معك."
