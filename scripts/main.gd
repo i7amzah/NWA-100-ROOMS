@@ -68,6 +68,7 @@ var fps_limit_index: int = 1
 var effects_quality: int = 1
 var resolution_label: Label
 var fps_limit_label: Label
+var effects_quality_label: Label
 var display_mode_label: Label
 var main_directional_light: DirectionalLight3D
 var graphics_quality_label: Label
@@ -1380,7 +1381,7 @@ func _create_ui() -> void:
 	effects_option.item_selected.connect(_on_effects_quality_selected)
 	pause_content.add_child(effects_option)
 
-	var effects_quality_label := Label.new()
+	effects_quality_label = Label.new()
 	effects_quality_label.name = "EffectsQualityDescription"
 	effects_quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	effects_quality_label.add_theme_color_override("font_color", Color("#aeb8c4"))
@@ -1565,9 +1566,8 @@ func _effects_quality_description() -> String:
 
 func _on_effects_quality_selected(index: int) -> void:
 	effects_quality = clampi(index, 0, 2)
-	var description := get_node_or_null("PauseOverlay/PausePanel/PauseContent/EffectsQualityDescription") as Label
-	if is_instance_valid(description):
-		description.text = _effects_quality_description()
+	if is_instance_valid(effects_quality_label):
+		effects_quality_label.text = _effects_quality_description()
 	_save_progress()
 
 func _apply_display_mode() -> void:
