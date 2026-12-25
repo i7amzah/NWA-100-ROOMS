@@ -2134,7 +2134,7 @@ func _play_room_one_key_sound(is_collecting: bool) -> void:
 	sound_player.play()
 
 func _process(_delta: float) -> void:
-	if get_tree().paused:
+	if get_tree().paused or room_transition_in_progress:
 		return
 	if not is_instance_valid(player) or not is_instance_valid(door_body):
 		return
