@@ -53,14 +53,37 @@ func _build_room() -> void:
 	room_root.name = "Room_%02d" % room_number
 	add_child(room_root)
 
-	_add_block("Floor", Vector3(0, -0.25, 0), Vector3(12, 0.5, 18), Color("#343a43"))
-	_add_block("Ceiling", Vector3(0, 5.5, 0), Vector3(12, 0.35, 18), Color("#20252c"))
-	_add_block("LeftWall", Vector3(-6, 2.6, 0), Vector3(0.35, 5.2, 18), Color("#555e69"))
-	_add_block("RightWall", Vector3(6, 2.6, 0), Vector3(0.35, 5.2, 18), Color("#555e69"))
-	_add_block("BackWall", Vector3(0, 2.6, 9), Vector3(12, 5.2, 0.35), Color("#454d58"))
-	_add_block("FrontWallLeft", Vector3(-4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), Color("#454d58"))
-	_add_block("FrontWallRight", Vector3(4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), Color("#454d58"))
-	_add_block("DoorHeader", Vector3(0, 4.85, -9), Vector3(4.8, 0.7, 0.35), Color("#454d58"))
+	var palette_index := int((room_number - 1) / 10) % 4
+	var floor_color := Color("#343a43")
+	var wall_color := Color("#555e69")
+	var back_color := Color("#454d58")
+	var ceiling_color := Color("#20252c")
+	match palette_index:
+		1:
+			floor_color = Color("#303943")
+			wall_color = Color("#4d5b68")
+			back_color = Color("#394653")
+			ceiling_color = Color("#1c252e")
+		2:
+			floor_color = Color("#3b3b40")
+			wall_color = Color("#62616a")
+			back_color = Color("#4a4952")
+			ceiling_color = Color("#25242a")
+		3:
+			floor_color = Color("#303a3b")
+			wall_color = Color("#506263")
+			back_color = Color("#3c4b4c")
+			ceiling_color = Color("#1d2929")
+
+	_add_block("Floor", Vector3(0, -0.25, 0), Vector3(12, 0.5, 18), floor_color)
+	_add_block("Ceiling", Vector3(0, 5.5, 0), Vector3(12, 0.35, 18), ceiling_color)
+	_add_block("LeftWall", Vector3(-6, 2.6, 0), Vector3(0.35, 5.2, 18), wall_color)
+	_add_block("RightWall", Vector3(6, 2.6, 0), Vector3(0.35, 5.2, 18), wall_color)
+	_add_block("BackWall", Vector3(0, 2.6, 9), Vector3(12, 5.2, 0.35), back_color)
+	_add_block("FrontWallLeft", Vector3(-4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), back_color)
+	_add_block("FrontWallRight", Vector3(4.2, 2.6, -9), Vector3(3.6, 5.2, 0.35), back_color)
+	_add_block("DoorHeader", Vector3(0, 4.85, -9), Vector3(4.8, 0.7, 0.35), back_color)
+	_add_block("AccentBand", Vector3(0, 0.18, -8.78), Vector3(11.2, 0.12, 0.08), Color("#9aa7b5"), false)
 
 	door_body = StaticBody3D.new()
 	door_body.name = "ExitDoor"
