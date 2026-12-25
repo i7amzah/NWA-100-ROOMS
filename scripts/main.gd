@@ -2187,8 +2187,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				else:
 					message_label.text = "رمز غير صحيح — حاول مجدداً"
 				keypad_input = ""
+				var keypad_message := message_label.text
 				await get_tree().create_timer(1.0).timeout
-				message_label.text = ""
+				# Keep a newer interaction or keypad message visible.
+				if message_label.text == keypad_message:
+					message_label.text = ""
 
 func _get_look_interaction_name() -> String:
 	if not is_instance_valid(player) or not player.has_method("get_look_target"):
