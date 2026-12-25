@@ -7,19 +7,27 @@ extends CharacterBody3D
 var gravity: float = 18.0
 var camera_pitch: float = 0.0
 var camera: Camera3D
+var body_collision: CollisionShape3D
+var is_crouching := false
+var standing_camera_height := 1.58
+var crouching_camera_height := 1.05
+var standing_capsule_height := 1.8
+var crouching_capsule_height := 1.2
+var sprint_multiplier := 1.55
+var crouch_speed := 2.6
 
 func _ready() -> void:
-	var capsule := CollisionShape3D.new()
+	body_collision = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.38
-	shape.height = 1.8
-	capsule.shape = shape
-	capsule.position.y = 0.9
-	add_child(capsule)
+	shape.height = standing_capsule_height
+	body_collision.shape = shape
+	body_collision.position.y = standing_capsule_height * 0.5
+	add_child(body_collision)
 
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, 1.58, 0)
+	camera.position = Vector3(0, standing_camera_height, 0)
 	camera.current = true
 	add_child(camera)
 
@@ -46,13 +54,27 @@ func _physics_process(delta: float) -> void:
 	if Input.is_key_pressed(KEY_S):
 		input_z += 1.0
 
+	is_crouching = Input.is_key_pressed(KEY_CTRL)
+	var target_height := crouching_capsule_height if is_crouching else standing_capsule_height
+	var target_camera_height := crouching_camera_height if is_crouching else standing_camera_height
+	if body_collision.shape is CapsuleShape3D:
+		(body_collision.shape as CapsuleShape3D).height = move_toward((body_collision.shape as CapsuleShape3D).height, target_height, 4.5 * delta)
+	body_collision.position.y = (body_collision.shape as CapsuleShape3D).height * 0.5
+	camera.position.y = move_toward(camera.position.y, target_camera_height, 5.0 * delta)
+
 	var input_vector := Vector2(input_x, input_z).normalized()
 	var direction := (global_transform.basis * Vector3(input_vector.x, 0, input_vector.y)).normalized()
+	var current_speed := move_speed
+	if is_crouching:
+		current_speed = crouch_speed
+	elif Input.is_key_pressed(KEY_SHIFT):
+		current_speed = move_speed * sprint_multiplier
+
 	if input_vector.length() > 0.0:
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
+		velocity.x = direction.x * current_speed
+		velocity.z = direction.z * current_speed
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, move_speed * 5.0 * delta)
-		velocity.z = move_toward(velocity.z, 0.0, move_speed * 5.0 * delta)
+		velocity.x = move_toward(velocity.x, 0.0, current_speed * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, current_speed * 5.0 * delta)
 
 	move_and_slide()
