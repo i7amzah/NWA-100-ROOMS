@@ -65,6 +65,7 @@ var room_one_code_solved := false
 var room_one_code_display: Label3D
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
 	_setup_environment()
 	_build_room()
