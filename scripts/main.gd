@@ -64,6 +64,7 @@ var camera_shake_value: float = 0.35
 var atmosphere_fog_value: float = 0.0045
 var screen_brightness_value: float = 1.0
 var antialiasing_quality: int = 1
+var lighting_quality: int = 1
 var room_environment: Environment
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
@@ -84,6 +85,7 @@ var camera_shake_value_label: Label
 var atmosphere_fog_value_label: Label
 var screen_brightness_value_label: Label
 var antialiasing_quality_label: Label
+var lighting_quality_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
 var exit_door_opening := false
@@ -123,6 +125,7 @@ func _load_progress() -> void:
 		atmosphere_fog_value = 0.0045
 		screen_brightness_value = 1.0
 		antialiasing_quality = 1
+		lighting_quality = 1
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
@@ -137,6 +140,7 @@ func _load_progress() -> void:
 	atmosphere_fog_value = clampf(float(save_file.get_value("settings", "atmosphere_fog", 0.0045)), 0.0, 0.025)
 	screen_brightness_value = clampf(float(save_file.get_value("settings", "screen_brightness", 1.0)), 0.5, 1.5)
 	antialiasing_quality = clampi(int(save_file.get_value("settings", "antialiasing_quality", 1)), 0, 2)
+	lighting_quality = clampi(int(save_file.get_value("settings", "lighting_quality", 1)), 0, 2)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
@@ -166,6 +170,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "atmosphere_fog", atmosphere_fog_value)
 	save_file.set_value("settings", "screen_brightness", screen_brightness_value)
 	save_file.set_value("settings", "antialiasing_quality", antialiasing_quality)
+	save_file.set_value("settings", "lighting_quality", lighting_quality)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
@@ -205,6 +210,7 @@ func _setup_environment() -> void:
 	main_directional_light.light_energy = 0.8
 	add_child(main_directional_light)
 	_apply_graphics_quality()
+	_apply_lighting_quality()
 
 func _build_room() -> void:
 	if is_instance_valid(room_root):
@@ -1403,6 +1409,32 @@ func _create_ui() -> void:
 	antialiasing_quality_label.text = _antialiasing_quality_description()
 	pause_content.add_child(antialiasing_quality_label)
 
+	var lighting_title := Label.new()
+	lighting_title.text = "جودة الإضاءة المحيطية"
+	lighting_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lighting_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	lighting_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(lighting_title)
+
+	var lighting_option := OptionButton.new()
+	lighting_option.name = "LightingQualityOption"
+	lighting_option.add_item("منخفضة • أداء أعلى", 0)
+	lighting_option.add_item("متوسطة • متوازنة", 1)
+	lighting_option.add_item("عالية • إضاءة أغنى", 2)
+	lighting_option.select(lighting_quality)
+	lighting_option.custom_minimum_size = Vector2(320, 36)
+	lighting_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lighting_option.item_selected.connect(_on_lighting_quality_selected)
+	pause_content.add_child(lighting_option)
+
+	lighting_quality_label = Label.new()
+	lighting_quality_label.name = "LightingQualityDescription"
+	lighting_quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lighting_quality_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	lighting_quality_label.add_theme_font_size_override("font_size", 12)
+	lighting_quality_label.text = _lighting_quality_description()
+	pause_content.add_child(lighting_quality_label)
+
 	var volume_title := Label.new()
 	volume_title.text = "مستوى الصوت العام"
 	volume_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1637,6 +1669,33 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _lighting_quality_description() -> String:
+	match lighting_quality:
+		0:
+			return "إضاءة محيطية أخف لتقليل الحمل"
+		1:
+			return "إضاءة متوازنة للمشهد"
+		_:
+			return "إضاءة محيطية أقوى وتفاصيل أوضح"
+
+func _on_lighting_quality_selected(index: int) -> void:
+	lighting_quality = clampi(index, 0, 2)
+	_apply_lighting_quality()
+	if is_instance_valid(lighting_quality_label):
+		lighting_quality_label.text = _lighting_quality_description()
+	_save_progress()
+
+func _apply_lighting_quality() -> void:
+	if not is_instance_valid(room_environment):
+		return
+	match lighting_quality:
+		0:
+			room_environment.ambient_light_energy = 0.22
+		1:
+			room_environment.ambient_light_energy = 0.35
+		_:
+			room_environment.ambient_light_energy = 0.48
 
 func _antialiasing_quality_description() -> String:
 	match antialiasing_quality:
