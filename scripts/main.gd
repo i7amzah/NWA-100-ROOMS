@@ -55,6 +55,8 @@ var room_one_key_tween: Tween
 var exit_door_tween: Tween
 var exit_frame_dust_audio_stream: AudioStreamWAV
 var exit_door_audio_stream: AudioStreamWAV
+var exit_frame_dust_material: StandardMaterial3D
+var exit_frame_dust_mesh: SphereMesh
 var exit_door_sequence_started: bool = false
 var room_transition_in_progress: bool = false
 var game_completed: bool = false
@@ -2726,14 +2728,17 @@ func _emit_exit_frame_dust() -> void:
 	if effects_quality == 0:
 		return
 	# Two restrained dust puffs drift out from the lower sides of the frame.
-	var dust_material := StandardMaterial3D.new()
-	dust_material.albedo_color = Color(0.72, 0.77, 0.83, 0.34)
-	dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var dust_mesh := SphereMesh.new()
-	dust_mesh.radius = 0.018
-	dust_mesh.height = 0.036
-	dust_mesh.material = dust_material
+	# Reuse the same lightweight particle resources across all room transitions.
+	if not is_instance_valid(exit_frame_dust_material):
+		exit_frame_dust_material = StandardMaterial3D.new()
+		exit_frame_dust_material.albedo_color = Color(0.72, 0.77, 0.83, 0.34)
+		exit_frame_dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		exit_frame_dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if not is_instance_valid(exit_frame_dust_mesh):
+		exit_frame_dust_mesh = SphereMesh.new()
+		exit_frame_dust_mesh.radius = 0.018
+		exit_frame_dust_mesh.height = 0.036
+		exit_frame_dust_mesh.material = exit_frame_dust_material
 	for side_x in [-1.82, 1.82]:
 		var dust := CPUParticles3D.new()
 		dust.name = "ExitFrameDust"
@@ -2748,7 +2753,7 @@ func _emit_exit_frame_dust() -> void:
 		dust.initial_velocity_max = 0.42 if effects_quality == 1 else 0.58
 		dust.scale_amount_min = 0.45 if effects_quality == 1 else 0.5
 		dust.scale_amount_max = 1.25 if effects_quality == 1 else 1.5
-		dust.draw_pass_1 = dust_mesh
+		dust.draw_pass_1 = exit_frame_dust_mesh
 		dust.position = Vector3(side_x, 1.15, -8.70)
 		room_root.add_child(dust)
 		dust.finished.connect(dust.queue_free)
