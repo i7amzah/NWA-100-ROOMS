@@ -398,7 +398,9 @@ func _create_room_one() -> void:
 
 	_add_interaction_zone("DeskInteraction", "المكتب والأدراج", Vector3(-2.0, 1.35, -1.35), Vector3(3.5, 1.4, 1.0))
 	_add_interaction_zone("ClockInteraction", "الساعة", Vector3(0.0, 3.9, 8.35), Vector3(1.8, 1.1, 0.7))
-	_add_interaction_zone("FrameInteraction", "الإطارات", Vector3(0.0, 2.8, 8.35), Vector3(9.5, 1.5, 0.7))
+	_add_interaction_zone("FrameInteraction1", "الإطار 1", Vector3(-3.6, 2.8, 8.35), Vector3(1.7, 1.25, 0.55))
+	_add_interaction_zone("FrameInteraction2", "الإطار 2", Vector3(0.0, 2.8, 8.35), Vector3(1.7, 1.25, 0.55))
+	_add_interaction_zone("FrameInteraction3", "الإطار 3", Vector3(3.6, 2.8, 8.35), Vector3(1.7, 1.25, 0.55))
 	_add_interaction_zone("CabinetInteraction", "الخزانة", Vector3(3.55, 1.4, -2.65), Vector3(2.0, 2.9, 1.0))
 
 func _add_interaction_zone(zone_name: String, display_name: String, zone_position: Vector3, zone_size: Vector3) -> void:
@@ -819,15 +821,16 @@ func _interact_room_one(target_name: String = "") -> void:
 	elif target_name == "الساعة":
 		room_one_clock_checked = true
 		message_label.text = "الساعة متوقفة عند 04:20. الورقة تطلب قراءة الساعات ثم الدقائق."
-	elif target_name == "الإطارات":
+	elif target_name.begins_with("الإطار "):
 		room_one_frame_checked = true
-		var frame_node := room_root.get_node_or_null("RoomOne_Frame_1") as MeshInstance3D
+		var frame_number := int(target_name.get_slice(" ", 1))
+		var frame_node := room_root.get_node_or_null("RoomOne_Frame_%d" % frame_number) as MeshInstance3D
 		if is_instance_valid(frame_node):
 			var frame_tween := create_tween()
 			frame_tween.set_trans(Tween.TRANS_QUAD)
 			frame_tween.set_ease(Tween.EASE_OUT)
 			frame_tween.tween_property(frame_node, "position:z", 8.48, 0.3)
-		message_label.text = "الإطار تحرّك قليلاً — الدليل يؤكد أن الرمز من أربعة أرقام."
+		message_label.text = "فحصت الإطار %d — الدليل يؤكد أن الرمز من أربعة أرقام." % frame_number
 	elif target_name == "الخزانة":
 		if not (room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked):
 			message_label.text = "الخزانة مقفلة. أكمل أدلة الورقة والساعة والإطار أولاً."
