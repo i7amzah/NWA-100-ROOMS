@@ -6,6 +6,7 @@ var room_number: int = 1
 var player: CharacterBody3D
 var door_body: StaticBody3D
 var room_label: Label
+var card_status_label: Label
 var hint_label: Label
 var message_label: Label
 var room_root: Node3D
@@ -76,8 +77,23 @@ func _build_room() -> void:
 	_add_block("CenterPanel", Vector3(0, 1.4, -8.72), Vector3(1.2, 1.5, 0.08), Color("#20252c"), false)
 	_add_block("SideDetailLeft", Vector3(-5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
 	_add_block("SideDetailRight", Vector3(5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
+	_add_room_number_sign()
 	_create_keycard()
 
+
+
+func _add_room_number_sign() -> void:
+	var sign := Label3D.new()
+	sign.name = "RoomNumberSign"
+	sign.text = "NWA  /  %02d" % room_number
+	sign.position = Vector3(0.0, 3.9, 8.78)
+	sign.rotation_degrees.y = 180.0
+	sign.font_size = 56
+	sign.pixel_size = 0.01
+	sign.modulate = Color("#d5dce5")
+	sign.outline_size = 8
+	sign.outline_modulate = Color("#20252c")
+	room_root.add_child(sign)
 
 func _create_keycard() -> void:
 	has_keycard = false
@@ -172,6 +188,19 @@ func _create_ui() -> void:
 	room_label.add_theme_font_size_override("font_size", 19)
 	panel.add_child(room_label)
 
+	card_status_label = Label.new()
+	card_status_label.anchor_left = 1.0
+	card_status_label.anchor_right = 1.0
+	card_status_label.offset_left = -270
+	card_status_label.offset_top = 24
+	card_status_label.offset_right = -24
+	card_status_label.offset_bottom = 60
+	card_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	card_status_label.text = "بطاقة الدخول: غير موجودة"
+	card_status_label.add_theme_color_override("font_color", Color("#c5d0dc"))
+	card_status_label.add_theme_font_size_override("font_size", 17)
+	layer.add_child(card_status_label)
+
 	hint_label = Label.new()
 	hint_label.anchor_left = 0.5
 	hint_label.anchor_top = 1.0
@@ -227,6 +256,8 @@ func _try_open_door() -> void:
 		has_keycard = true
 		if is_instance_valid(keycard_visual):
 			keycard_visual.visible = false
+		card_status_label.text = "بطاقة الدخول: تم الحصول عليها"
+		card_status_label.add_theme_color_override("font_color", Color("#a9d6b5"))
 		message_label.text = "تم الحصول على بطاقة الدخول"
 		await get_tree().create_timer(1.1).timeout
 		message_label.text = ""
@@ -251,6 +282,8 @@ func _try_open_door() -> void:
 	room_label.text = "NWA  •  ROOM  %02d / 100" % room_number
 	await get_tree().create_timer(0.65).timeout
 	_build_room()
+	card_status_label.text = "بطاقة الدخول: غير موجودة"
+	card_status_label.add_theme_color_override("font_color", Color("#c5d0dc"))
 	player.position = Vector3(0, 0.05, 5.0)
 	message_label.text = "الغرفة %02d — ابحث عن البطاقة" % room_number
 	await get_tree().create_timer(1.5).timeout
