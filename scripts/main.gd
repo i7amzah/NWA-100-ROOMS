@@ -13,6 +13,9 @@ var room_root: Node3D
 var keycard_visual: MeshInstance3D
 var keycard_position: Vector3
 var has_keycard: bool = false
+var switch_positions: Array[Vector3] = []
+var switch_visuals: Array[MeshInstance3D] = []
+var activated_switches: Array[bool] = []
 
 func _ready() -> void:
 	_setup_environment()
@@ -80,8 +83,6 @@ func _build_room() -> void:
 	_add_room_number_sign()
 	_create_keycard()
 
-
-
 func _add_room_number_sign() -> void:
 	var sign := Label3D.new()
 	sign.name = "RoomNumberSign"
@@ -126,6 +127,32 @@ func _create_keycard() -> void:
 	card_material.emission_energy_multiplier = 0.7
 	keycard_visual.material_override = card_material
 	room_root.add_child(keycard_visual)
+	_create_room_switches()
+
+func _create_room_switches() -> void:
+	switch_positions.clear()
+	switch_visuals.clear()
+	activated_switches.clear()
+	if room_number % 5 != 0:
+		return
+	var spots := [Vector3(-4.2, 1.0, -3.0), Vector3(4.2, 1.0, 0.0), Vector3(0.0, 1.0, 6.5)]
+	for i in range(spots.size()):
+		var spot: Vector3 = spots[i]
+		switch_positions.append(spot)
+		activated_switches.append(false)
+		var switch := MeshInstance3D.new()
+		switch.name = "PuzzleSwitch_%d" % (i + 1)
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.5, 0.7, 0.18)
+		switch.mesh = mesh
+		switch.position = spot
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color("#697583")
+		mat.emission_enabled = true
+		mat.emission = Color("#34495e")
+		switch.material_override = mat
+		room_root.add_child(switch)
+		switch_visuals.append(switch)
 
 func _add_block(block_name: String, block_position: Vector3, block_size: Vector3, color: Color, solid: bool = true) -> void:
 	if solid:
@@ -237,6 +264,13 @@ func _process(_delta: float) -> void:
 		hint_label.text = "اضغط E لفتح الباب والانتقال للغرفة التالية" if has_keycard else "الباب مغلق — ابحث عن بطاقة الدخول أولاً"
 	elif not has_keycard and player.global_position.distance_to(keycard_position) < 2.2:
 		hint_label.text = "اضغط E لالتقاط بطاقة الدخول"
+	elif has_keycard and switch_positions.size() > 0 and activated_switches.has(false):
+		var near_switch := false
+		for i in range(switch_positions.size()):
+			if not activated_switches[i] and player.global_position.distance_to(switch_positions[i]) < 2.0:
+				near_switch = true
+				break
+		hint_label.text = "اضغط E لتفعيل المفتاح" if near_switch else "فعّل المفاتيح الثلاثة لفتح الباب"
 	else:
 		hint_label.text = "W A S D  للحركة     •     الماوس  للنظر"
 
@@ -263,12 +297,32 @@ func _try_open_door() -> void:
 		message_label.text = ""
 		return
 
+	if has_keycard:
+		for i in range(switch_positions.size()):
+			if not activated_switches[i] and player.global_position.distance_to(switch_positions[i]) < 2.0:
+				activated_switches[i] = true
+				if i < switch_visuals.size():
+					var active_mat := StandardMaterial3D.new()
+					active_mat.albedo_color = Color("#a9d6b5")
+					active_mat.emission_enabled = true
+					active_mat.emission = Color("#5b9b70")
+					active_mat.emission_energy_multiplier = 1.2
+					switch_visuals[i].material_override = active_mat
+				message_label.text = "تم تفعيل المفتاح %d / %d" % [i + 1, switch_positions.size()]
+				await get_tree().create_timer(0.9).timeout
+				message_label.text = ""
+				return
 	if not is_instance_valid(door_body):
 		return
 	if player.global_position.distance_to(door_body.global_position) > 4.5:
 		return
 	if not has_keycard:
 		message_label.text = "الباب مقفل — اعثر على بطاقة الدخول"
+		await get_tree().create_timer(1.2).timeout
+		message_label.text = ""
+		return
+	if activated_switches.has(false):
+		message_label.text = "الباب يحتاج تفعيل المفاتيح الثلاثة أولاً"
 		await get_tree().create_timer(1.2).timeout
 		message_label.text = ""
 		return
