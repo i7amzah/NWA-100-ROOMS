@@ -51,6 +51,7 @@ var room_one_cabinet_light: OmniLight3D
 var room_one_token_tween: Tween
 var room_one_key_tween: Tween
 var exit_door_tween: Tween
+var exit_door_sequence_started: bool = false
 var exit_door_opening := false
 var room_one_drawer_code := "0420"
 var room_one_code_input := ""
@@ -115,6 +116,7 @@ func _setup_environment() -> void:
 func _build_room() -> void:
 	if is_instance_valid(room_root):
 		room_root.queue_free()
+	exit_door_sequence_started = false
 	room_root = Node3D.new()
 	room_root.name = "Room_%02d" % room_number
 	add_child(room_root)
@@ -1561,6 +1563,10 @@ func _play_doorway_footsteps() -> void:
 	audio.play()
 
 func _animate_exit_handle() -> void:
+	# Ignore repeated interaction while the handle and door animation is already running.
+	if exit_door_sequence_started:
+		return
+	exit_door_sequence_started = true
 	if is_instance_valid(room_exit_handle_pivot):
 		var handle_tween := create_tween()
 		handle_tween.set_trans(Tween.TRANS_SINE)
