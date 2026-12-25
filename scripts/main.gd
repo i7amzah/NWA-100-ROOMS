@@ -63,6 +63,7 @@ var camera_fov_value: float = 75.0
 var camera_shake_value: float = 0.35
 var atmosphere_fog_value: float = 0.0045
 var screen_brightness_value: float = 1.0
+var antialiasing_quality: int = 1
 var room_environment: Environment
 var audio_volume_value: float = 1.0
 var audio_muted: bool = false
@@ -82,6 +83,7 @@ var camera_fov_value_label: Label
 var camera_shake_value_label: Label
 var atmosphere_fog_value_label: Label
 var screen_brightness_value_label: Label
+var antialiasing_quality_label: Label
 var audio_volume_value_label: Label
 var audio_mute_button: Button
 var exit_door_opening := false
@@ -96,6 +98,7 @@ func _ready() -> void:
 	AudioServer.set_bus_volume_linear(0, 0.0 if audio_muted else audio_volume_value)
 	_apply_display_mode()
 	_apply_fps_limit()
+	_apply_antialiasing_quality()
 	_setup_environment()
 	_build_room()
 	_create_player()
@@ -119,6 +122,7 @@ func _load_progress() -> void:
 		camera_shake_value = 0.35
 		atmosphere_fog_value = 0.0045
 		screen_brightness_value = 1.0
+		antialiasing_quality = 1
 		audio_volume_value = 1.0
 		audio_muted = false
 		graphics_quality = 1
@@ -132,6 +136,7 @@ func _load_progress() -> void:
 	camera_shake_value = clampf(float(save_file.get_value("settings", "camera_shake", 0.35)), 0.0, 1.0)
 	atmosphere_fog_value = clampf(float(save_file.get_value("settings", "atmosphere_fog", 0.0045)), 0.0, 0.025)
 	screen_brightness_value = clampf(float(save_file.get_value("settings", "screen_brightness", 1.0)), 0.5, 1.5)
+	antialiasing_quality = clampi(int(save_file.get_value("settings", "antialiasing_quality", 1)), 0, 2)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
@@ -160,6 +165,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "camera_shake", camera_shake_value)
 	save_file.set_value("settings", "atmosphere_fog", atmosphere_fog_value)
 	save_file.set_value("settings", "screen_brightness", screen_brightness_value)
+	save_file.set_value("settings", "antialiasing_quality", antialiasing_quality)
 	save_file.set_value("settings", "master_volume", audio_volume_value)
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
@@ -1372,6 +1378,31 @@ func _create_ui() -> void:
 	screen_brightness_value_label.text = _screen_brightness_description()
 	pause_content.add_child(screen_brightness_value_label)
 
+	var antialiasing_title := Label.new()
+	antialiasing_title.text = "نعومة حواف المجسمات"
+	antialiasing_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	antialiasing_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	antialiasing_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(antialiasing_title)
+
+	var antialiasing_option := OptionButton.new()
+	antialiasing_option.name = "AntialiasingQualityOption"
+	antialiasing_option.add_item("إيقاف • أداء أعلى", 0)
+	antialiasing_option.add_item("متوسطة • 2x", 1)
+	antialiasing_option.add_item("عالية • 4x", 2)
+	antialiasing_option.select(antialiasing_quality)
+	antialiasing_option.custom_minimum_size = Vector2(320, 36)
+	antialiasing_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	antialiasing_option.item_selected.connect(_on_antialiasing_quality_selected)
+	pause_content.add_child(antialiasing_option)
+
+	antialiasing_quality_label = Label.new()
+	antialiasing_quality_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	antialiasing_quality_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	antialiasing_quality_label.add_theme_font_size_override("font_size", 12)
+	antialiasing_quality_label.text = _antialiasing_quality_description()
+	pause_content.add_child(antialiasing_quality_label)
+
 	var volume_title := Label.new()
 	volume_title.text = "مستوى الصوت العام"
 	volume_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1606,6 +1637,34 @@ func _create_ui() -> void:
 func _update_progress_label() -> void:
 	if is_instance_valid(progress_label):
 		progress_label.text = "ROOMS CLEARED  •  %d / 100" % completed_rooms.size()
+
+func _antialiasing_quality_description() -> String:
+	match antialiasing_quality:
+		0:
+			return "مكافحة التعرج متوقفة لتقليل استهلاك الجهاز"
+		1:
+			return "تنعيم متوسط للحواف"
+		_:
+			return "تنعيم أعلى للحواف مع استهلاك أكبر"
+
+func _on_antialiasing_quality_selected(index: int) -> void:
+	antialiasing_quality = clampi(index, 0, 2)
+	_apply_antialiasing_quality()
+	if is_instance_valid(antialiasing_quality_label):
+		antialiasing_quality_label.text = _antialiasing_quality_description()
+	_save_progress()
+
+func _apply_antialiasing_quality() -> void:
+	var viewport := get_viewport()
+	if not is_instance_valid(viewport):
+		return
+	match antialiasing_quality:
+		0:
+			viewport.msaa_3d = Viewport.MSAA_DISABLED
+		1:
+			viewport.msaa_3d = Viewport.MSAA_2X
+		_:
+			viewport.msaa_3d = Viewport.MSAA_4X
 
 func _screen_brightness_description() -> String:
 	return "سطوع الصورة: %d%%" % roundi(screen_brightness_value * 100.0)
