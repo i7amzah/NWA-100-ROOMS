@@ -1540,6 +1540,8 @@ func _animate_exit_handle() -> void:
 		handle_tween.set_ease(Tween.EASE_OUT)
 		handle_tween.tween_property(room_exit_handle_pivot, "rotation:z", deg_to_rad(-28.0), 0.22)
 		handle_tween.tween_interval(0.12)
+		handle_tween.set_ease(Tween.EASE_IN_OUT)
+		handle_tween.tween_property(room_exit_handle_pivot, "rotation:z", 0.0, 0.22)
 		handle_tween.tween_callback(_swing_exit_door)
 	else:
 		_swing_exit_door()
