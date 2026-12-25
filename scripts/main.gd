@@ -1615,6 +1615,7 @@ func _animate_exit_frame_settle() -> void:
 
 
 func _emit_exit_frame_dust() -> void:
+	_play_exit_frame_dust_sound()
 	# Two restrained dust puffs drift out from the lower sides of the frame.
 	var dust_material := StandardMaterial3D.new()
 	dust_material.albedo_color = Color(0.72, 0.77, 0.83, 0.34)
@@ -1643,6 +1644,41 @@ func _emit_exit_frame_dust() -> void:
 		room_root.add_child(dust)
 		dust.finished.connect(dust.queue_free)
 		dust.emitting = true
+
+
+func _play_exit_frame_dust_sound() -> void:
+	if not is_instance_valid(room_root):
+		return
+	# A very soft airy scrape accompanies the dust; kept separate from the main hinge sound.
+	var sample_rate := 22050
+	var duration := 0.62
+	var sample_count := int(sample_rate * duration)
+	var pcm := PackedByteArray()
+	pcm.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var envelope := exp(-t * 5.8) * clamp(t / 0.035, 0.0, 1.0)
+		var airy_noise := sin(TAU * 317.0 * t) * 0.42
+		airy_noise += sin(TAU * 487.0 * t + 0.7) * 0.31
+		airy_noise += sin(TAU * 733.0 * t + 1.4) * 0.19
+		airy_noise += sin(TAU * 109.0 * t) * 0.08
+		var value := int(clamp(airy_noise * envelope * 0.055, -1.0, 1.0) * 32767.0)
+		pcm.encode_s16(i * 2, value)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = pcm
+	var audio := AudioStreamPlayer3D.new()
+	audio.name = "ExitFrameDustSoftScrape"
+	audio.stream = stream
+	audio.position = Vector3(0.0, 1.25, -8.7)
+	audio.unit_size = 3.0
+	audio.max_distance = 12.0
+	audio.volume_db = -12.0
+	room_root.add_child(audio)
+	audio.finished.connect(audio.queue_free)
+	audio.play()
 
 
 func _play_exit_door_sound() -> void:
