@@ -1127,9 +1127,13 @@ func _interact_room_one(target_name: String = "") -> void:
 				if is_instance_valid(token_visual):
 					if is_instance_valid(room_one_token_tween):
 						room_one_token_tween.kill()
-					token_visual.visible = false
-					token_visual.scale = Vector3(0.15, 0.15, 0.15)
-					token_visual.position = Vector3(3.55, 1.33, -3.02)
+					token_visual.visible = true
+					room_one_token_tween = create_tween()
+					room_one_token_tween.set_parallel(true)
+					room_one_token_tween.set_trans(Tween.TRANS_BACK)
+					room_one_token_tween.set_ease(Tween.EASE_IN)
+					room_one_token_tween.tween_property(token_visual, "scale", Vector3.ZERO, 0.32)
+					room_one_token_tween.tween_property(token_visual, "position", token_visual.position + Vector3(0, 0.18, 0), 0.32)
 			message_label.text = "أخذت القطعة المعدنية. عد إلى المكتب وافحص الدرج الثاني."
 		else:
 			message_label.text = "الخزانة فارغة الآن."
