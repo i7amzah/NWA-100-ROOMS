@@ -396,6 +396,25 @@ func _create_room_one() -> void:
 	hidden_key.visible = false
 	room_root.add_child(hidden_key)
 
+	_add_interaction_zone("DeskInteraction", "المكتب والأدراج", Vector3(-2.0, 1.35, -1.35), Vector3(3.5, 1.4, 1.0))
+	_add_interaction_zone("ClockInteraction", "الساعة", Vector3(0.0, 3.9, 8.35), Vector3(1.8, 1.1, 0.7))
+	_add_interaction_zone("FrameInteraction", "الإطارات", Vector3(0.0, 2.8, 8.35), Vector3(9.5, 1.5, 0.7))
+	_add_interaction_zone("CabinetInteraction", "الخزانة", Vector3(3.55, 1.4, -2.65), Vector3(2.0, 2.9, 1.0))
+
+func _add_interaction_zone(zone_name: String, display_name: String, zone_position: Vector3, zone_size: Vector3) -> void:
+	var area := Area3D.new()
+	area.name = zone_name
+	area.position = zone_position
+	area.set_meta("interaction_name", display_name)
+	area.collision_layer = 1
+	area.collision_mask = 0
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = zone_size
+	collision.shape = shape
+	area.add_child(collision)
+	room_root.add_child(area)
+
 func _create_number_keypad() -> void:
 	keypad_input = ""
 	keypad_solved = false
@@ -612,6 +631,21 @@ func _create_ui() -> void:
 	crosshair.add_theme_font_size_override("font_size", 22)
 	layer.add_child(crosshair)
 
+	var target_label := Label.new()
+	target_label.name = "InteractionTargetLabel"
+	target_label.anchor_left = 0.5
+	target_label.anchor_top = 0.5
+	target_label.anchor_right = 0.5
+	target_label.anchor_bottom = 0.5
+	target_label.offset_left = -160
+	target_label.offset_top = 22
+	target_label.offset_right = 160
+	target_label.offset_bottom = 48
+	target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_label.add_theme_color_override("font_color", Color("#e2e6ec"))
+	target_label.add_theme_font_size_override("font_size", 16)
+	layer.add_child(target_label)
+
 func _is_near_room_one_code_lock() -> bool:
 	if not is_instance_valid(player):
 		return false
@@ -622,8 +656,14 @@ func _process(_delta: float) -> void:
 		return
 	var look_target := player.get_look_target() if player.has_method("get_look_target") else null
 	var crosshair := get_node_or_null("HUD/InteractionCrosshair") as Label
+	var target_label := get_node_or_null("HUD/InteractionTargetLabel") as Label
 	if is_instance_valid(crosshair):
 		crosshair.modulate = Color("#a9d6b5") if look_target != null else Color("#e2e6ec")
+	if is_instance_valid(target_label):
+		var target_name := ""
+		if look_target is Area3D and look_target.has_meta("interaction_name"):
+			target_name = str(look_target.get_meta("interaction_name"))
+		target_label.text = "E  •  " + target_name if target_name != "" else ""
 	if room_number == 1 and room_one_paper_inspected and room_one_clock_checked and room_one_frame_checked and room_one_cabinet_token_found and not room_one_code_solved:
 		if _is_near_room_one_code_lock():
 			hint_label.text = "أدخل رمز القفل: " + room_one_code_input + "  ثم Enter — Backspace للتصحيح"
