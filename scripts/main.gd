@@ -63,7 +63,9 @@ var audio_volume_value: float = 1.0
 var audio_muted: bool = false
 var graphics_quality: int = 1
 var resolution_index: int = 0
+var display_mode_index: int = 0
 var resolution_label: Label
+var display_mode_label: Label
 var main_directional_light: DirectionalLight3D
 var graphics_quality_label: Label
 var sensitivity_value_label: Label
@@ -79,7 +81,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_progress()
 	AudioServer.set_bus_volume_linear(0, 0.0 if audio_muted else audio_volume_value)
-	_apply_display_resolution()
+	_apply_display_mode()
 	_setup_environment()
 	_build_room()
 	_create_player()
@@ -103,12 +105,14 @@ func _load_progress() -> void:
 		audio_muted = false
 		graphics_quality = 1
 		resolution_index = 0
+		display_mode_index = 0
 		return
 	mouse_sensitivity_value = clampf(float(save_file.get_value("settings", "mouse_sensitivity", 0.0022)), 0.0008, 0.005)
 	audio_volume_value = clampf(float(save_file.get_value("settings", "master_volume", 1.0)), 0.0, 1.0)
 	audio_muted = bool(save_file.get_value("settings", "audio_muted", false))
 	graphics_quality = clampi(int(save_file.get_value("settings", "graphics_quality", 1)), 0, 2)
 	resolution_index = clampi(int(save_file.get_value("settings", "resolution_index", 0)), 0, 2)
+	display_mode_index = clampi(int(save_file.get_value("settings", "display_mode_index", 0)), 0, 1)
 	room_number = clampi(int(save_file.get_value("progress", "current_room", 1)), 1, 100)
 	completed_rooms.clear()
 	var saved_rooms: String = str(save_file.get_value("progress", "completed_rooms", ""))
@@ -130,6 +134,7 @@ func _save_progress() -> void:
 	save_file.set_value("settings", "audio_muted", audio_muted)
 	save_file.set_value("settings", "graphics_quality", graphics_quality)
 	save_file.set_value("settings", "resolution_index", resolution_index)
+	save_file.set_value("settings", "display_mode_index", display_mode_index)
 	var error := save_file.save(SAVE_PATH)
 	if error != OK:
 		push_warning("Could not save NWA 100 ROOMS progress.")
@@ -1295,6 +1300,30 @@ func _create_ui() -> void:
 	resolution_label.text = _resolution_description()
 	pause_content.add_child(resolution_label)
 
+	var display_mode_title := Label.new()
+	display_mode_title.text = "وضع الشاشة"
+	display_mode_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	display_mode_title.add_theme_color_override("font_color", Color("#e2e6ec"))
+	display_mode_title.add_theme_font_size_override("font_size", 16)
+	pause_content.add_child(display_mode_title)
+
+	var display_mode_option := OptionButton.new()
+	display_mode_option.name = "DisplayModeOption"
+	display_mode_option.add_item("وضع النافذة", 0)
+	display_mode_option.add_item("ملء الشاشة", 1)
+	display_mode_option.select(display_mode_index)
+	display_mode_option.custom_minimum_size = Vector2(320, 36)
+	display_mode_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	display_mode_option.item_selected.connect(_on_display_mode_selected)
+	pause_content.add_child(display_mode_option)
+
+	display_mode_label = Label.new()
+	display_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	display_mode_label.add_theme_color_override("font_color", Color("#aeb8c4"))
+	display_mode_label.add_theme_font_size_override("font_size", 12)
+	display_mode_label.text = _display_mode_description()
+	pause_content.add_child(display_mode_label)
+
 	audio_mute_button = Button.new()
 	audio_mute_button.name = "AudioMuteButton"
 	audio_mute_button.custom_minimum_size = Vector2(0, 38)
@@ -1403,7 +1432,12 @@ func _get_selected_resolution() -> Vector2i:
 
 func _resolution_description() -> String:
 	var selected := _get_selected_resolution()
+	if display_mode_index == 1:
+		return "الدقة المحفوظة للنافذة: %d × %d" % [selected.x, selected.y]
 	return "حجم النافذة: %d × %d" % [selected.x, selected.y]
+
+func _display_mode_description() -> String:
+	return "ملء الشاشة" if display_mode_index == 1 else "تشغيل داخل نافذة"
 
 func _apply_display_resolution() -> void:
 	var target_size := _get_selected_resolution()
@@ -1411,7 +1445,6 @@ func _apply_display_resolution() -> void:
 	var safe_size := Vector2i(maxi(800, screen_size.x - 80), maxi(600, screen_size.y - 120))
 	target_size.x = mini(target_size.x, safe_size.x)
 	target_size.y = mini(target_size.y, safe_size.y)
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(target_size)
 	var screen := DisplayServer.window_get_current_screen()
 	var centered_position := DisplayServer.screen_get_position(screen) + (screen_size - target_size) / 2
@@ -1419,10 +1452,27 @@ func _apply_display_resolution() -> void:
 
 func _on_resolution_selected(index: int) -> void:
 	resolution_index = clampi(index, 0, 2)
-	_apply_display_resolution()
+	if display_mode_index == 0:
+		_apply_display_resolution()
 	if is_instance_valid(resolution_label):
 		resolution_label.text = _resolution_description()
 	_save_progress()
+
+func _on_display_mode_selected(index: int) -> void:
+	display_mode_index = clampi(index, 0, 1)
+	_apply_display_mode()
+	if is_instance_valid(display_mode_label):
+		display_mode_label.text = _display_mode_description()
+	if is_instance_valid(resolution_label):
+		resolution_label.text = _resolution_description()
+	_save_progress()
+
+func _apply_display_mode() -> void:
+	if display_mode_index == 1:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		_apply_display_resolution()
 
 func _graphics_quality_description() -> String:
 	match graphics_quality:
