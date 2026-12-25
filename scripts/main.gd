@@ -187,7 +187,17 @@ func _build_room() -> void:
 		door_body.add_child(hinge_barrel)
 	room_root.add_child(door_body)
 
-	_add_block("CenterPanel", Vector3(0, 1.4, -8.72), Vector3(1.2, 1.5, 0.08), Color("#20252c"), false)
+	var door_center_panel := MeshInstance3D.new()
+	var door_center_panel_mesh := BoxMesh.new()
+	door_center_panel_mesh.size = Vector3(1.2, 1.5, 0.08)
+	door_center_panel.mesh = door_center_panel_mesh
+	door_center_panel.position = Vector3(2.0, -0.5, 0.28)
+	var door_center_panel_material := StandardMaterial3D.new()
+	door_center_panel_material.albedo_color = Color("#20252c")
+	door_center_panel_material.metallic = 0.38
+	door_center_panel_material.roughness = 0.42
+	door_center_panel.material_override = door_center_panel_material
+	door_body.add_child(door_center_panel)
 	_add_block("SideDetailLeft", Vector3(-5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
 	_add_block("SideDetailRight", Vector3(5.65, 2.4, 0), Vector3(0.12, 3.4, 12), Color("#737d89"), false)
 	_add_room_number_sign()
